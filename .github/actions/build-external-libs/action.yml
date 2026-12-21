@@ -122,12 +122,17 @@ runs:
               $objs += $object
             }
             if ($objs.Count -eq 0) { throw "No LZ4 source objects were produced" }
+            $tempLib = [System.IO.Path]::GetFullPath("$lz4Src/build-ci/liblz4_static.lib")
+            Remove-Item -Path $tempLib -Force -ErrorAction SilentlyContinue
+            & lib.exe /nologo "/OUT:$tempLib" $objs
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $tempLib)) { throw "lib.exe archive failed for LZ4 temp output: $tempLib" }
+
             $destLib = [System.IO.Path]::GetFullPath($libs.lz4)
             $destDir = Split-Path -Parent $destLib
             New-Item -ItemType Directory -Force $destDir | Out-Null
             Remove-Item -Path $destLib -Force -ErrorAction SilentlyContinue
-            & lib.exe /nologo "/OUT:$destLib" $objs
-            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $destLib)) { throw "lib.exe archive failed for LZ4: $destLib" }
+            Copy-Item -Path $tempLib -Destination $destLib -Force
+            if (-not (Test-Path $destLib)) { throw "Failed to stage LZ4 archive: $destLib" }
             Write-Host "  Built: $destLib ($([int]((Get-Item $destLib).Length/1KB)) KB)" -ForegroundColor Green
           }
         }
