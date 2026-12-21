@@ -674,95 +674,92 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          ERRORS=()
-          WARNINGS=()
+          python3 <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.request
+          import zipfile
 
-          # 1. Required artifact files must be present.
-          required_files=(
-            "ExplorerLens-${VERSION}-x64.zip"
-            "ExplorerLens-${VERSION}-x64.msi"
-            "SHA256SUMS.txt"
-            "ExplorerLens-${VERSION}-SBOM.json"
-            "verification-report-${VERSION}.json"
-            "LENSShell.dll"
-            "LENSManager.exe"
-            "lens.exe"
-          )
-          for f in "${required_files[@]}"; do
-            [[ ! -f "dist/$f" ]] && ERRORS+=("Missing required artifact: $f")
-          done
+          version = os.environ["VERSION"]
+          dist = Path("dist")
+          errors = []
 
-          # 2. Required production binaries must be packaged in the ZIP.
-          if [[ -f "dist/ExplorerLens-${VERSION}-x64.zip" ]]; then
-            for member in LENSShell.dll LENSManager.exe lens.exe; do
-              if ! unzip -l "dist/ExplorerLens-${VERSION}-x64.zip" | grep -qE "(^|/)${member}$"; then
-                ERRORS+=("ZIP does not contain required binary: $member")
-              fi
-            done
-          fi
+          required = [
+              f"ExplorerLens-{version}-x64.zip",
+              f"ExplorerLens-{version}-x64.msi",
+              "SHA256SUMS.txt",
+              f"ExplorerLens-{version}-SBOM.json",
+              f"verification-report-{version}.json",
+              "LENSShell.dll",
+              "LENSManager.exe",
+              "lens.exe",
+          ]
+          for name in required:
+              if not (dist / name).is_file():
+                  errors.append(f"Missing required artifact: {name}")
 
-          # 3. Verify SHA256 checksums and require entries for production assets.
-          if [[ -f "dist/SHA256SUMS.txt" ]]; then
-            cd dist
-            while read -r hash filename; do
-              [[ "$hash" =~ ^[0-9A-Fa-f]{64}$ ]] || continue
-              if [[ -f "$filename" ]]; then
-                actual=$(sha256sum "$filename" | awk '{print $1}')
-                [[ "${hash,,}" != "${actual,,}" ]] && ERRORS+=("Checksum mismatch: $filename")
-              else
-                ERRORS+=("Checksum target missing: $filename")
-              fi
-            done < SHA256SUMS.txt
-            for filename in "ExplorerLens-${VERSION}-x64.zip" "ExplorerLens-${VERSION}-x64.msi" LENSShell.dll LENSManager.exe lens.exe; do
-              grep -qE "[[:space:]]${filename}$" SHA256SUMS.txt || \
-                ERRORS+=("Checksum entry missing: $filename")
-            done
-            cd ..
-          fi
+          zip_path = dist / f"ExplorerLens-{version}-x64.zip"
+          if zip_path.is_file():
+              with zipfile.ZipFile(zip_path) as archive:
+                  names = {Path(name).name for name in archive.namelist()}
+              for name in ("LENSShell.dll", "LENSManager.exe", "lens.exe"):
+                  if name not in names:
+                      errors.append(f"ZIP does not contain required binary: {name}")
 
-          # 4. GitHub Release must expose every required asset.
-          if RELEASE_JSON=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VERSION}" --jq '{tagName:.tag_name,assets:.assets}' 2>&1); then
-            ASSET_COUNT=$(echo "$RELEASE_JSON" | python3 -c \
-              "import sys,json; print(len(json.load(sys.stdin).get('assets',[])))")
-            [[ "$ASSET_COUNT" -lt 8 ]] && \
-              ERRORS+=("Release has only $ASSET_COUNT assets (expected at least 8 required assets)")
-            for asset in \
-                "ExplorerLens-${VERSION}-x64.zip" \
-                "ExplorerLens-${VERSION}-x64.msi" \
-                LENSShell.dll \
-                LENSManager.exe \
-                lens.exe \
-                SHA256SUMS.txt \
-                "ExplorerLens-${VERSION}-SBOM.json" \
-                "verification-report-${VERSION}.json"; do
-              if ! echo "$RELEASE_JSON" | python3 -c \
-                "import json,sys; names={a['name'] for a in json.load(sys.stdin).get('assets',[])}; sys.exit(0 if sys.argv[1] in names else 1)" "$asset"; then
-                ERRORS+=("Release asset missing: $asset")
-              fi
-            done
-          else
-            ERRORS+=("GitHub Release v${VERSION} not accessible: $RELEASE_JSON")
-          fi
+          checksum_path = dist / "SHA256SUMS.txt"
+          checksum_names = set()
+          if checksum_path.is_file():
+              for line in checksum_path.read_text(encoding="utf-8").splitlines():
+                  fields = line.split()
+                  if len(fields) != 2:
+                      continue
+                  digest, name = fields
+                  if len(digest) != 64:
+                      continue
+                  checksum_names.add(name)
+                  target = dist / name
+                  if not target.is_file():
+                      errors.append(f"Checksum target missing: {name}")
+                      continue
+                  actual = hashlib.sha256(target.read_bytes()).hexdigest()
+                  if actual.lower() != digest.lower():
+                      errors.append(f"Checksum mismatch: {name}")
 
-          # 5. Tag version must match VERSION file.
-          FILE_VERSION=$(cat VERSION | tr -d '[:space:]')
-          [[ "$VERSION" != "$FILE_VERSION" ]] && \
-            ERRORS+=("Tag version ($VERSION) differs from VERSION file ($FILE_VERSION)")
+          for name in (f"ExplorerLens-{version}-x64.zip", f"ExplorerLens-{version}-x64.msi", "LENSShell.dll", "LENSManager.exe", "lens.exe"):
+              if name not in checksum_names:
+                  errors.append(f"Checksum entry missing: {name}")
 
-          # Persist results for later steps
-          printf '%s\n' "${ERRORS[@]}"   > /tmp/verify-errors.txt   2>/dev/null || true
-          printf '%s\n' "${WARNINGS[@]}" > /tmp/verify-warnings.txt 2>/dev/null || true
+          try:
+              request = urllib.request.Request(
+                  f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/v{version}",
+                  headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json", "User-Agent": "ExplorerLens-Release-Health"},
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  release = json.load(response)
+              asset_names = {asset["name"] for asset in release.get("assets", [])}
+              if len(asset_names) < 8:
+                  errors.append(f"Release has only {len(asset_names)} assets (expected at least 8 required assets)")
+              for name in (f"ExplorerLens-{version}-x64.zip", f"ExplorerLens-{version}-x64.msi", "LENSShell.dll", "LENSManager.exe", "lens.exe", "SHA256SUMS.txt", f"ExplorerLens-{version}-SBOM.json", f"verification-report-{version}.json"):
+                  if name not in asset_names:
+                      errors.append(f"Release asset missing: {name}")
+          except Exception as exc:
+              errors.append(f"GitHub Release v{version} not accessible: {exc}")
 
-          if [[ ${#ERRORS[@]} -gt 0 ]]; then
-            for e in "${ERRORS[@]}"; do echo "::error::$e"; done
-            echo "status=failed" >> "$GITHUB_OUTPUT"
-            exit 1
-          elif [[ ${#WARNINGS[@]} -gt 0 ]]; then
-            for w in "${WARNINGS[@]}"; do echo "::warning::$w"; done
-            echo "status=warning" >> "$GITHUB_OUTPUT"
-          else
-            echo "status=passed" >> "$GITHUB_OUTPUT"
-          fi
+          file_version = (Path("VERSION").read_text(encoding="utf-8").strip())
+          if version != file_version:
+              errors.append(f"Tag version ({version}) differs from VERSION file ({file_version})")
+
+          Path("/tmp/verify-errors.txt").write_text("\n".join(errors), encoding="utf-8")
+          Path("/tmp/verify-warnings.txt").write_text("", encoding="utf-8")
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              print("status=failed", file=open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8"))
+              raise SystemExit(1)
+          print("status=passed", file=open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8"))
+          PY
 
       - name: Write job summary
         if: always()
