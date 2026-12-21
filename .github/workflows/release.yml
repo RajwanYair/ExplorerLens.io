@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # ExplorerLens Release Workflow
 #
-# TRIGGER:   git tag vX.Y.Z && git push origin main --tags
+# TRIGGER:   Weekly Monday schedule, explicit version tags, or manual workflow_dispatch
 # PURPOSE:   Build all binaries → package → generate checksums → publish GitHub Release
 #
 # REQUIRED ARTIFACTS PUBLISHED ON EVERY VERSION TAG:

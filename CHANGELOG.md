@@ -8,15 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Release and nightly workflows now use reproducible clean builds, safe checkout/submodule behavior, weekly scheduling, and on-demand dispatch.
-- Build tooling now resolves installed MSVC v145/ATL, CMake, Ninja, external libraries, and cached build directories more reliably.
-- Test-only compilation failures no longer block production release binaries; CI retains them as diagnostic evidence.
+
+- Release and nightly workflows now use reproducible clean builds and safe
+  checkout/submodule behavior.
+- The release workflow runs weekly on Monday at 09:00 UTC, or on an explicit
+  version tag or developer-triggered manual dispatch.
+- Build tooling resolves installed MSVC v145/ATL, CMake, Ninja, external
+  libraries, and cached build directories more reliably.
+- Test-only compilation failures no longer block production release binaries;
+  CI retains them as diagnostic evidence.
 
 ### Fixed
+
 - Repaired persistent cache initialization and removed duplicate cache implementations.
 - Repaired ICC profile constants and status handling in the engine headers.
-- Removed stale test references to archived GPU implementations and restored the current ARM64, DMA, and neural codec header surfaces.
-- Hardened SSIM, ASan, OSS-Fuzz, LZ4, and external-library staging against stale or incomplete build state.
+- Removed stale test references to archived GPU implementations and restored
+  ARM64, DMA, and neural codec header surfaces.
+- Hardened SSIM, ASan, OSS-Fuzz, LZ4, and external-library staging against
+  stale or incomplete build state.
 
 ---
 
