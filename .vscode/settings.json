@@ -305,14 +305,7 @@
     "http.proxyStrictSSL": true,
     // Set http.proxy to your corporate proxy URL if you are behind a firewall, e.g. "http://proxy.example.com:8080"
     "http.proxy": "",
-    // ── Copilot ──────────────────────────────────────────────────
-    "github.copilot.enable": {
-        "*": true,
-        "plaintext": false,
-        "markdown": true,
-        "scminput": false
-    },
-    "github.copilot.chat.welcomeMessage": "never",
+    // ── Copilot Chat ─────────────────────────────────────────────
     "chat.tools.terminal.autoApprove": {
         "Remove-Item": true,
         "cmake": true,

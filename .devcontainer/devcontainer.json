@@ -21,7 +21,6 @@
         "ms-vscode.cmake-tools",
         "ms-vscode.cpptools-extension-pack",
         "ms-vscode.powershell",
-        "GitHub.copilot",
         "GitHub.copilot-chat",
         "mhutchie.git-graph",
         "eamodio.gitlens",

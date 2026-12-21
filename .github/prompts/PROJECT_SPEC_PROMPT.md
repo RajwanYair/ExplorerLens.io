@@ -872,7 +872,6 @@ Define tasks for every common operation:
   "recommendations": [
     "ms-vscode.cpptools",
     "ms-vscode.cmake-tools",
-    "github.copilot",
     "github.copilot-chat",
     "ms-python.python"
   ]
