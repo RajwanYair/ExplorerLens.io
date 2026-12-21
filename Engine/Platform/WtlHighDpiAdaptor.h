@@ -112,7 +112,7 @@ public:
     {
 #ifdef _WIN32
         // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = (DPI_AWARENESS_CONTEXT)-4
-        constexpr auto kPmV2 = reinterpret_cast<void*>(static_cast<LONG_PTR>(-4));
+        const auto kPmV2 = reinterpret_cast<void*>(static_cast<LONG_PTR>(-4));
         using PFN = BOOL(WINAPI*)(void*);
         HMODULE hUser = GetModuleHandleW(L"user32.dll");
         if (!hUser) return WtlDpiAdaptorStatus::API_NOT_AVAILABLE;

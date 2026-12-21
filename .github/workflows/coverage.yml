@@ -58,7 +58,7 @@ jobs:
         # ilammy/msvc-dev-cmd with no vs-version/toolset: auto-picks the newest
         # VS installed on the runner. GitHub windows-latest = VS 2022 (v143).
         # When GitHub upgrades runners to VS 2026, this picks v145 automatically.
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -72,7 +72,6 @@ jobs:
 
       - name: Build external libraries
         uses: ./.github/actions/build-external-libs
-        continue-on-error: true  # Coverage can proceed; EngineTests link may fail later
 
       - name: Install OpenCppCoverage
         shell: pwsh
@@ -87,7 +86,7 @@ jobs:
             echo "$installDir" | Out-File -Append -FilePath $env:GITHUB_PATH -Encoding utf8
             Write-Host "OpenCppCoverage installed at $installDir" -ForegroundColor Green
           } else {
-            Write-Host "::warning::OpenCppCoverage not found — coverage step will be skipped"
+            throw "OpenCppCoverage was not installed at $installDir"
           }
 
       - name: Configure CMake (Debug + instrumentation)
@@ -97,13 +96,11 @@ jobs:
           cmake --preset ci-debug -DBUILD_TESTS=ON -DBUILD_MODERN_RUNTIME=ON 2>&1
 
       - name: Build EngineTests (Debug)
-        continue-on-error: true  # Build failures are recoverable; coverage run checks for exe
         shell: pwsh
         run: |
           cmake --build --preset ci-debug --target EngineTests -j 4 2>&1
 
       - name: Run EngineTests under OpenCppCoverage
-        continue-on-error: true  # EngineTests may fail; OpenCppCoverage still writes coverage.xml
         shell: pwsh
         run: |
           $engineTestsExe = "build-debug\bin\EngineTests.exe"
@@ -111,14 +108,12 @@ jobs:
             $engineTestsExe = "build\bin\EngineTests.exe"
           }
           if (-not (Test-Path $engineTestsExe)) {
-            Write-Host "::warning::EngineTests.exe not found — skipping coverage"
-            exit 0
+            throw "EngineTests.exe not found in build-debug\\bin or build\\bin"
           }
 
           $coverageTool = Get-Command "OpenCppCoverage.exe" -ErrorAction SilentlyContinue
           if (-not $coverageTool) {
-            Write-Host "::warning::OpenCppCoverage not on PATH — skipping coverage measurement"
-            exit 0
+            throw "OpenCppCoverage.exe is not on PATH"
           }
 
           New-Item -ItemType Directory -Force "coverage-report" | Out-Null
@@ -132,6 +127,9 @@ jobs:
             --export_type "cobertura:coverage-report\coverage.xml" `
             --working_dir "." `
             -- $engineTestsExe 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            throw "OpenCppCoverage failed with exit code $LASTEXITCODE"
+          }
 
           Write-Host "Coverage measurement complete" -ForegroundColor Green
 
@@ -140,8 +138,7 @@ jobs:
         run: |
           $xmlPath = "coverage-report\coverage.xml"
           if (-not (Test-Path $xmlPath)) {
-            Write-Host "::warning::coverage.xml not found — skipping floor enforcement"
-            exit 0
+            throw "coverage.xml was not produced; coverage floor cannot be evaluated"
           }
 
           [xml]$cov = Get-Content $xmlPath
@@ -177,6 +174,7 @@ jobs:
         with:
           name: coverage-report-${{ github.run_number }}
           path: coverage-report/
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload Cobertura XML (for badges/dashboards)
@@ -185,6 +183,7 @@ jobs:
         with:
           name: coverage-xml-${{ github.run_number }}
           path: coverage-report/coverage.xml
+          if-no-files-found: error
           retention-days: 90
 
   coverage-badge-update:
@@ -202,7 +201,6 @@ jobs:
         with:
           name: coverage-xml-${{ github.run_number }}
           path: coverage-report/
-        continue-on-error: true
 
       - name: Extract coverage percentage
         id: coverage

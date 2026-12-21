@@ -20,9 +20,9 @@ before touching any `.github/` or `.vscode/mcp.json` file.
 
 ## Step-by-Step: Adding a New Workflow
 
-1. Check if a workflow for the same purpose exists: `ls .github/workflows/`
-2. Name the file descriptively: `<trigger>-<purpose>.yml` (e.g., `push-build-engine.yml`)
-3. Use `windows-latest` runner for C++ builds — **never pin toolset** in `ilammy/msvc-dev-cmd@v1`
+1. Check if a workflow for the same purpose exists: `Get-ChildItem .github/workflows/`
+2. Name the file descriptively and add it to the canonical inventory (for example, `ci-matrix.yml`).
+3. Use `windows-latest` runner for C++ builds — **never pin toolset** in the pinned `ilammy/msvc-dev-cmd` step
 4. Use `actions/cache` with `sccache` key for build caching
 5. Add the workflow to `.github/instructions/cicd.instructions.md` inventory table
 6. Add the workflow to `.github/standards/ai-tooling-capabilities.md`
@@ -41,7 +41,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ilammy/msvc-dev-cmd@v1  # NO toolset pin — auto-upgrades with runner
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0; no toolset pin
       - run: .\build-scripts\Build-MSVC.ps1 -Clean -Test
         shell: pwsh
 ```
@@ -100,12 +100,16 @@ jobs:
    - `.github/copilot-instructions.md` (MCP Servers section)
    - `.github/standards/ai-tooling-capabilities.md` (MCP inventory)
 
-### Evaluating Git MCP Servers (§8.8.5 Backlog)
+### Git Operations: CLI-First
 
-If agents need git history access (blame, log, diff), evaluate:
-- `@anthropic/mcp-server-git` — Anthropic's official git MCP server
-- GitKraken MCP (if installed) — `mcp_gitkraken_*` tools already available
-- Before adding, verify: Does the agent need git history, or can it use `run_in_terminal` with `git`?
+Use `run_in_terminal` with PowerShell and the native `git` CLI for repository
+operations, including status, blame, log, diff, staging, commits, tags,
+branches, stash, and push. Use the authenticated `gh` CLI for GitHub Actions,
+releases, issues, and pull requests.
+
+Do not add or invoke GitKraken MCP or a second git MCP server. The CLI path is
+local, scriptable, and avoids a long-lived MCP process becoming stuck while
+holding repository operations open.
 
 ### Verifying GitHub PAT Scopes
 
@@ -158,7 +162,7 @@ Get-ChildItem .github/workflows/*.yml | ForEach-Object {
 | `actions/download-artifact` | `@v4` | node20 |
 | `actions/cache` | `@v4` | node20 |
 | `actions/setup-node` | `@v4` | node20 |
-| `ilammy/msvc-dev-cmd` | `@v1` | node20 |
+| `ilammy/msvc-dev-cmd` | `@0b201ec...` (`v1.13.0`) | node20 |
 | `actions/github-script` | `@v7` | node20 |
 
 ### Renovate / Dependabot Auto-Update
@@ -203,7 +207,7 @@ env:
 
 ### ExplorerLens Status
 
-All 22 workflows now set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` (verified S101).
+All 31 workflows now set `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` at workflow scope.
 All actions are at `@v4` or later. No Node 16 actions remain.
 
 ### Troubleshooting
@@ -221,10 +225,10 @@ All actions are at `@v4` or later. No Node 16 actions remain.
 | Asset Type | Count | Location |
 | ------------ | ------- | ---------- |
 | Instructions (scoped) | 15 | `.github/instructions/` |
-| Agents | 5 | `.github/agents/` |
-| Prompts | 14 | `.github/prompts/` |
+| Agents | 7 | `.github/agents/` |
+| Prompts | 16 | `.github/prompts/` |
 | Skills | 7 | `.github/skills/` |
-| MCP servers | 3 | `.vscode/mcp.json` |
+| MCP servers | 7 | `.vscode/mcp.json` |
 
 ---
 
@@ -233,7 +237,7 @@ All actions are at `@v4` or later. No Node 16 actions remain.
 1. **Never describe** a workflow that does not exist in `.github/workflows/`.
 2. **Never document** MCP servers absent from `.vscode/mcp.json`.
 3. **Always update** `ai-tooling-capabilities.md` in the same commit as AI asset changes.
-4. **Never pin** `toolset:` in `ilammy/msvc-dev-cmd@v1` — breaks GitHub-hosted runners.
+4. **Never pin** `toolset:` in the pinned `ilammy/msvc-dev-cmd` step — breaks GitHub-hosted runners.
 5. **Corporate artifacts** (`intel.com`, `NO_PROXY`, port 928) must never appear in tracked files.
 6. Instructions must have correct `applyTo:` frontmatter — test that scoping works as intended.
 

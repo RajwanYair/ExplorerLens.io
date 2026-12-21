@@ -124,8 +124,15 @@ takes priority.
 **Fix:**
 
 ```powershell
-# Always source vcvars first:
-cmd /c '"C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=14.50.35717 && powershell'
+# Always source vcvars first with the installed ATL-capable v145 toolset:
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vsRoot = & $vswhere -latest -products '*' -version '[18.0,19.0)' `
+   -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+$toolset = Get-ChildItem "$vsRoot\VC\Tools\MSVC" -Directory |
+   Where-Object Name -Match '^14\.5\d\.' |
+   Where-Object { Test-Path "$($_.FullName)\atlmfc\include\atlbase.h" } |
+   Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+cmd /c "`"$vsRoot\VC\Auxiliary\Build\vcvars64.bat`" -vcvars_ver=$($toolset.Name) && powershell"
 
 # Or use the automated script (handles vcvars internally):
 .\build-scripts\Build-MSVC.ps1
@@ -282,7 +289,7 @@ cmake --preset default-release -N 2>&1 | Select-String "generator|compiler"
 
 # Verify vcvars was sourced (check for MSVC env vars)
 $env:VSCMD_VER # Should show "18.x.y"
-$env:VCToolsVersion # Should show "14.50.35717"
+$env:VCToolsVersion # Should show the selected v145 toolset containing atlmfc\include\atlbase.h
 
 # Find all errors/warnings in build logs
 Get-ChildItem build-logs\*.log, build-logs\*.txt |

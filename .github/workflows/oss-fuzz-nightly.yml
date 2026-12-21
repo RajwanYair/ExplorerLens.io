@@ -26,6 +26,9 @@ permissions:
   contents: read
   actions: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 concurrency:
   group: oss-fuzz-nightly
   cancel-in-progress: true
@@ -52,7 +55,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
           persist-credentials: false
 
       - name: Install Clang 18 + libFuzzer
@@ -67,6 +70,7 @@ jobs:
           exit 0
 
       - name: Configure fuzz build (Clang)
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.target == '' || github.event.inputs.target == matrix.target }}
         run: |
           cmake -S Engine -B build-fuzz -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
@@ -78,16 +82,24 @@ jobs:
             -DCMAKE_CXX_FLAGS="-fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer"
 
       - name: Build fuzz target
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.target == '' || github.event.inputs.target == matrix.target }}
         run: |
           cmake --build build-fuzz --target ${{ matrix.target }} --parallel
 
       - name: Seed corpus
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.target == '' || github.event.inputs.target == matrix.target }}
         run: |
           mkdir -p fuzz-corpus/${{ matrix.target }}
-          cp -r data/corpus/*.bin fuzz-corpus/${{ matrix.target }}/ 2>/dev/null || true
+          mapfile -t SEEDS < <(find data/corpus -type f ! -name '*.placeholder' -print)
+          if [ "${#SEEDS[@]}" -eq 0 ]; then
+            echo "No real corpus seed files are available for ${{ matrix.target }}" >&2
+            exit 1
+          fi
+          printf '%s\0' "${SEEDS[@]}" | xargs -0 -I{} cp "{}" fuzz-corpus/${{ matrix.target }}/
 
       - name: Run fuzzer
         id: fuzz
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.target == '' || github.event.inputs.target == matrix.target }}
         run: |
           DURATION="${{ github.event.inputs.duration_seconds || '300' }}"
           set +e
@@ -107,7 +119,7 @@ jobs:
           fi
 
       - name: Upload crashes and corpus delta
-        if: always()
+        if: always() && (github.event_name != 'workflow_dispatch' || github.event.inputs.target == '' || github.event.inputs.target == matrix.target)
         uses: actions/upload-artifact@v4
         with:
           name: fuzz-${{ matrix.target }}-${{ github.run_id }}
@@ -129,3 +141,7 @@ jobs:
         run: |
           echo "## OSS-Fuzz Nightly Summary" >> "$GITHUB_STEP_SUMMARY"
           echo "Run: ${{ github.run_id }} — see matrix job logs for per-target stats." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${{ needs.fuzz.result }}" != "success" ]]; then
+            echo "❌ One or more OSS-Fuzz targets failed." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

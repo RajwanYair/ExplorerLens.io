@@ -160,6 +160,8 @@ TEST(TestCLIDoctorAllChecks)
 #include "Core/SyntheticDecoderGenerator.h"
 
 // Sprint 581-590 — NPU & Heterogeneous Compute (v25.2.0 "Rigel-S")
+#include "GPU/DMADirectPreloader.h"
+#include "GPU/NeuralCodecHWAccelerator.h"
 #include "Memory/NPUMemoryPool.h"
 #include "Pipeline/PowerAwareScheduler.h"
 
@@ -4795,7 +4797,7 @@ TEST(Test_NeuralCodecHWAccelerator_Encode)
     req2.rgbaData.assign(64, 0x80);
     req2.width = 8;
     req2.height = 2;
-    req2.backend = NCHWABackend::QuickSync;
+    req2.backend = NCHWABackend::QUICKSYNC;
     auto r = accel.Encode(req2);
     ASSERT(r.success);
     ASSERT(!r.encoded.empty());
@@ -4805,8 +4807,8 @@ TEST(Test_NeuralCodecHWAccelerator_BackendNames)
     using namespace ExplorerLens::Engine;
     NeuralCodecHWAccelerator accel;
     ASSERT(NeuralCodecHWAccelerator::BackendName(NCHWABackend::NVDEC) == "NVDEC");
-    ASSERT(accel.IsAvailable(NCHWABackend::Software));
-    ASSERT(accel.PreferredBackend() == NCHWABackend::QuickSync);
+    ASSERT(accel.IsAvailable(NCHWABackend::SOFTWARE));
+    ASSERT(accel.PreferredBackend() == NCHWABackend::QUICKSYNC);
 }
 
 TEST(Test_CodecNegotiationProtocol_Negotiate)

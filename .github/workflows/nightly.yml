@@ -38,7 +38,13 @@ jobs:
           fetch-depth: 1
 
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+
+      - name: Generate synthetic corpus
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File build-scripts/corpus/Generate-Corpus.ps1 `
+            -CorpusRoot "$env:GITHUB_WORKSPACE\data\corpus" -Verbose
 
       - name: Configure (clean)
         id: configure
@@ -53,15 +59,21 @@ jobs:
         shell: pwsh
         run: |
           $exe = "build\bin\EngineTests.exe"
-          if (Test-Path $exe) {
-            & $exe 2>&1 | Tee-Object -Variable output
-            $last = $output | Where-Object { $_ -match 'Tests passed|PASSED|tests run' } | Select-Object -Last 1
-            $count = if ($last -match '(\d+)') { $matches[1] } else { 'N/A' }
-            "test_count=$count" >> $env:GITHUB_OUTPUT
-          } else {
-            Write-Error "EngineTests.exe not found — build may have failed"
-            exit 1
+          if (-not (Test-Path $exe)) {
+            throw "EngineTests.exe not found — build may have failed"
           }
+          $output = @(& $exe 2>&1)
+          $exitCode = $LASTEXITCODE
+          $output | Tee-Object -FilePath nightly-engine-tests.log
+          if ($exitCode -ne 0) {
+            throw "EngineTests failed with exit code $exitCode"
+          }
+          $last = $output | Where-Object { $_ -match 'Tests passed|PASSED|tests run' } | Select-Object -Last 1
+          $count = if ($last -match '(\d+)') { $matches[1] } else { 'N/A' }
+          if ($count -eq 'N/A') {
+            throw 'EngineTests completed without emitting a parseable test count'
+          }
+          "test_count=$count" >> $env:GITHUB_OUTPUT
 
       - name: Upload test binary
         if: always()
@@ -71,8 +83,9 @@ jobs:
           path: |
             build/bin/EngineTests.exe
             build/lib/ExplorerLensEngine.lib
+            nightly-engine-tests.log
           retention-days: 7
-          if-no-files-found: warn
+          if-no-files-found: error
 
   # ── 2. Corpus validation (runs only when build succeeds) ─────────────────
   corpus-validation:
@@ -93,31 +106,61 @@ jobs:
         run: |
           $manifest = "data/corpus/MANIFEST.json"
           if (Test-Path $manifest) {
-            $count = (Get-Content $manifest | ConvertFrom-Json).files.Count
+            $data = Get-Content $manifest -Raw | ConvertFrom-Json
+            $entries = @(
+              foreach ($category in $data.categories.PSObject.Properties) {
+                foreach ($format in $category.Value.formats) {
+                  [PSCustomObject]@{
+                    path = "$($category.Value.path)$($format.test_file)"
+                  }
+                }
+              }
+            )
+            $count = $entries.Count
+            if ($count -le 0) {
+              throw "Corpus manifest contains no files"
+            }
             Write-Host "Corpus manifest: $count files"
             "manifest_count=$count" >> $env:GITHUB_OUTPUT
             "manifest_ok=true" >> $env:GITHUB_OUTPUT
           } else {
-            Write-Warning "Corpus manifest not found — skipping format validation"
-            "manifest_ok=false" >> $env:GITHUB_OUTPUT
+            throw "Corpus manifest not found — nightly format validation cannot run"
           }
 
       - name: Validate corpus files present
         if: steps.manifest_check.outputs.manifest_ok == 'true'
         shell: pwsh
         run: |
-          $manifest = Get-Content "data/corpus/MANIFEST.json" | ConvertFrom-Json
-          $missing = 0
-          foreach ($f in $manifest.files) {
-            if (-not (Test-Path "data/corpus/$($f.path)")) {
-              Write-Warning "Missing corpus file: $($f.path)"
+          $data = Get-Content "data/corpus/MANIFEST.json" -Raw | ConvertFrom-Json
+          $manifest = @(
+            foreach ($category in $data.categories.PSObject.Properties) {
+              foreach ($format in $category.Value.formats) {
+                [PSCustomObject]@{
+                  path = "$($category.Value.path)$($format.test_file)"
+                }
+              }
+            }
+          )
+          $missing = 0; $present = 0; $placeholders = 0
+          foreach ($f in $manifest) {
+            $path = "data/corpus/$($f.path)"
+            if (Test-Path $path) {
+              $size = (Get-Item $path).Length
+              if ($size -lt 4) {
+                throw "Corpus file is empty or truncated: $($f.path)"
+              }
+              $present++
+            } elseif (Test-Path "$path.placeholder") {
+              $placeholders++
+            } else {
+              Write-Error "Missing corpus file or placeholder: $($f.path)"
               $missing++
             }
           }
           if ($missing -gt 0) {
-            Write-Warning "$missing corpus file(s) missing — run Fetch-Corpus.ps1 to populate"
+            throw "$missing corpus file(s) missing — run Fetch-Corpus.ps1 to populate"
           } else {
-            Write-Host "All $($manifest.files.Count) corpus files present" -ForegroundColor Green
+            Write-Host "Corpus validation: $present files present, $placeholders placeholders" -ForegroundColor Green
           }
 
       - name: Corpus gap analysis
@@ -163,12 +206,15 @@ jobs:
           Write-Host "Baseline version  : $($data.version)"
           Write-Host "Baseline timestamp: $($data._updated)"
           Write-Host "Benchmark entries : $($data.benchmarks.Count)"
+          if ($data.benchmarks.Count -le 0) {
+            throw 'Baseline contains no benchmark entries'
+          }
 
           # Check for obviously stale baseline (more than 90 days old)
           $updated = [datetime]$data._updated
           $age = (Get-Date) - $updated
           if ($age.TotalDays -gt 90) {
-            Write-Warning "Baseline is $([int]$age.TotalDays) days old — consider refreshing"
+            throw "Baseline is $([int]$age.TotalDays) days old — refresh it before accepting nightly results"
           } else {
             Write-Host "Baseline age: $([int]$age.TotalDays) days (OK)" -ForegroundColor Green
           }
@@ -187,6 +233,7 @@ jobs:
           TEST_COUNT: ${{ needs.build-and-test.outputs.test_count }}
           CORPUS_STATUS: ${{ needs.corpus-validation.result }}
           BENCH_STATUS: ${{ needs.benchmark-check.result }}
+          SKIP_CORPUS: ${{ inputs.skip_corpus }}
         run: |
           echo "## Nightly ExplorerLens Report — $(date -u '+%Y-%m-%d %H:%M UTC')"
           echo ""
@@ -195,3 +242,24 @@ jobs:
           echo "| Build + Tests | $BUILD_OK (tests: $TEST_COUNT) |"
           echo "| Corpus Validation | $CORPUS_STATUS |"
           echo "| Benchmark Check | $BENCH_STATUS |"
+
+      - name: Enforce nightly gate
+        env:
+          BUILD_OK: ${{ needs.build-and-test.outputs.build_ok }}
+          CORPUS_STATUS: ${{ needs.corpus-validation.result }}
+          BENCH_STATUS: ${{ needs.benchmark-check.result }}
+          SKIP_CORPUS: ${{ inputs.skip_corpus }}
+        run: |
+          if [[ "$BUILD_OK" != "success" ]]; then
+            echo "Nightly build/test gate failed: $BUILD_OK" >&2
+            exit 1
+          fi
+          if [[ "$BENCH_STATUS" != "success" ]]; then
+            echo "Nightly benchmark gate failed: $BENCH_STATUS" >&2
+            exit 1
+          fi
+          if [[ "$SKIP_CORPUS" != "true" && "$CORPUS_STATUS" != "success" ]]; then
+            echo "Nightly corpus gate failed: $CORPUS_STATUS" >&2
+            exit 1
+          fi
+          echo "Nightly gates passed."

@@ -111,7 +111,7 @@ JPEG, PNG, WebP, AVIF, HEIC, JXL, PDF, RAW (any camera), ZIP/CBZ, RAR/CBR, 7Z, E
 
 ## Integration with CI
 
-Corpus files are uploaded to CI cache via `.github/workflows/build-engine.yml`.
+Corpus files are uploaded to CI cache via `.github/workflows/corpus-validation.yml`.
 The corpus runner is invoked as part of the test suite:
 ```powershell
 ctest --test-dir build -C Release -R CorpusValidation

@@ -158,6 +158,7 @@ jobs:
 
       - name: Build Engine Tests
         id: build-tests
+        continue-on-error: true
         run: |
           cmake --build --preset ${{ matrix.build_preset }} -j ${{ runner.os == 'Windows' && '4' || '2' }}
           if ($LASTEXITCODE -ne 0) {

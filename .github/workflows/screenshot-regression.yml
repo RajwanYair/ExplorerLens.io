@@ -17,7 +17,7 @@ on:
       - "Engine/Core/**"
       - "Engine/Decoders/**"
       - "data/corpus/**"
-      - "scripts/Setup-TestCorpus.ps1"
+      - "build-scripts/corpus/Setup-TestCorpus.ps1"
       - ".github/workflows/screenshot-regression.yml"
   pull_request:
     branches: [main]
@@ -36,7 +36,7 @@ on:
         required: false
         default: "6"
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: screenshot-regression-${{ github.ref }}
   cancel-in-progress: true
@@ -69,11 +69,11 @@ jobs:
           fetch-depth: 2
 
       - name: Setup MSVC environment
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         # No toolset pin — use whatever VS version the CI runner provides.
 
       - name: Install CMake + Ninja
-        uses: lukka/get-cmake@v4.3.1
+        uses: lukka/get-cmake@ea83089aa35e08e459464341fe24ad024ee2466f # v4.3.1
 
       # ── Restore corpus cache ─────────────────────────────────────────────
 
@@ -82,14 +82,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: data/corpus
-          key: corpus-v2-${{ hashFiles('scripts/Setup-TestCorpus.ps1') }}
+          key: corpus-v2-${{ hashFiles('build-scripts/corpus/Setup-TestCorpus.ps1') }}
           restore-keys: corpus-v2-
 
       - name: Generate test corpus (if cache miss)
         if: steps.corpus-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          pwsh -NoProfile -File scripts/Setup-TestCorpus.ps1 -Verbose
+          pwsh -NoProfile -File build-scripts/corpus/Setup-TestCorpus.ps1 `
+            -OutputDir "$env:GITHUB_WORKSPACE\data\corpus" -Verbose
           Write-Host "Generated corpus:"
           Get-ChildItem data/corpus -Recurse -File |
             Select-Object Name, Length | Format-Table
@@ -129,10 +130,20 @@ jobs:
           $corpusDir  = "data/corpus"
           $baselineDir = "data/hash-baselines"
           $outputDir  = "data/hash-results-${{ github.run_number }}"
+            $allowBaselineUpdate = '${{ github.event.inputs.update_baseline }}' -eq 'true'
+            if (-not (Test-Path $baselineDir)) {
+              if (-not $allowBaselineUpdate) {
+                throw "Hash baseline directory is missing. Run workflow_dispatch with update_baseline=true to establish it."
+              }
+              New-Item -ItemType Directory -Force -Path $baselineDir | Out-Null
+            }
           New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 
           # Collect all corpus images
           $images = Get-ChildItem $corpusDir -Recurse -File -Include *.jpg,*.png,*.gif,*.bmp,*.webp
+            if ($images.Count -eq 0) {
+              throw "No corpus images were found; screenshot regression cannot run."
+            }
           $failures = 0
           $results  = @()
 
@@ -159,10 +170,14 @@ jobs:
                       Write-Warning "REGRESSION: $rel — size drift $([int]$drift)%"
                   }
               } else {
-                  # Write baseline
-                  New-Item -ItemType Directory -Force (Split-Path $baselineFile) | Out-Null
-                  Set-Content $baselineFile $size
-                  $entry.status = "new baseline"
+                  if (-not $allowBaselineUpdate) {
+                    $entry.status = "MISSING BASELINE"
+                    $failures++
+                    Write-Host "::error::Missing hash baseline: $rel"
+                  } else {
+                    Set-Content $baselineFile $size
+                    $entry.status = "new baseline"
+                  }
               }
               $results += $entry
           }
@@ -199,7 +214,7 @@ jobs:
       # ── Optionally update baselines ──────────────────────────────────────
 
       - name: Commit updated baselines
-        if: github.event.inputs.update_baseline == 'true' && github.actor != 'dependabot[bot]'
+        if: github.event.inputs.update_baseline == 'true' && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
         shell: pwsh
         run: |
           git config user.name  "github-actions[bot]"

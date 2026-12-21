@@ -837,9 +837,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          toolset: 14.50
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
       - name: Build
         run: cmake --preset default-release && cmake --build --preset default-release
       - name: Test

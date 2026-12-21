@@ -48,7 +48,7 @@
     "Local: Docker Desktop must be in Windows container mode.",
     "Prerequisites installed by setup.ps1:",
     "  - Visual Studio 2026 BuildTools (MSVC v145) installed machine-wide",
-    "  - CMake, Ninja, NASM, 7zip, NuGet, and Meson installed machine-wide via winget",
+    "  - CMake, Ninja, NASM, 7zip, NuGet, and Meson installed machine-wide via Scoop first (winget fallback)",
     "  - Windows SDK 10.0.26100",
     "The container runs setup as ContainerAdministrator so no tools are installed per-user or in the workspace.",
     "Post-create: runs .devcontainer/post-create-validate.ps1 which:",

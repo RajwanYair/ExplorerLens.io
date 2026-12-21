@@ -10,20 +10,18 @@ instance. Installing or repairing these machine-wide components requires elevati
 CMake 4.2 or newer is required for the Visual Studio 18 2026 generator. Prefer
 current stable releases, not preview compilers. The project uses C++23 and `/MD`.
 
-Install the auxiliary utilities machine-wide. The examples below require an
-elevated PowerShell session and keep the executables available to every user:
+Install the open-source auxiliary utilities machine-wide with Scoop. The
+examples below require an elevated PowerShell session and keep the executables
+available to every user:
 
 ```powershell
-winget install --id Kitware.CMake --exact --scope machine
-winget install --id Ninja-build.Ninja --exact --scope machine
-winget install --id NASM.NASM --exact --scope machine
-winget install --id Git.Git --exact --scope machine
-winget install --id 7zip.7zip --exact --scope machine
+scoop install cmake ninja nasm git 7zip --global
 ```
 
-Install Meson, NuGet, sccache, and WiX through machine-wide installers or
-machine-wide tool directories under `C:\Program Files` or `C:\ProgramData`.
-Do not use user-profile Scoop, `pip --user`, or the user-scoped .NET tool path.
+Install Meson, NuGet, and sccache with machine-scope Scoop as well. Install
+WiX through a machine-wide installer or under `C:\Program Files` or
+`C:\ProgramData`. Do not use user-profile package managers, `pip --user`, or
+the user-scoped .NET tool path.
 
 WiX and .NET are needed for MSI packaging. Review the
 [WiX licensing and upgrade notes](https://docs.firegiant.com/wix/whatsnew/releasenotes/)

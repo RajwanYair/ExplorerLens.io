@@ -10,11 +10,11 @@
 | Tool | Version | Install |
 | ------ | --------- | --------- |
 | Visual Studio 18 2026 BuildTools | v145 (cl.exe 19.50) | [visualstudio.microsoft.com](https://visualstudio.microsoft.com/downloads/) |
-| CMake | 4.2+ | `winget install --id Kitware.CMake --scope machine` |
-| Ninja | 1.13+ | `winget install --id Ninja-build.Ninja --scope machine` |
-| Git | 2.40+ | `winget install --id Git.Git --scope machine` |
+| CMake | 4.2+ | `scoop install cmake --global` |
+| Ninja | 1.13+ | `scoop install ninja --global` |
+| Git | 2.40+ | `scoop install git --global` |
 | Windows SDK | 10.0.26100+ | Installed with VS BuildTools |
-| (optional) sccache | any | Install machine-wide under `C:\Program Files` or `C:\ProgramData` |
+| (optional) sccache | any | `scoop install sccache --global` |
 
 ---
 

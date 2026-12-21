@@ -31,8 +31,11 @@ env:
 **Commit:** `6bb8efe8`
 
 ### 1.3 Toolset Pinning in CI
-**Rule:** **Never** pin `toolset: "14.50"` (or any specific toolset) in GitHub Actions workflows using `ilammy/msvc-dev-cmd@v1`. GitHub-hosted runners ship VS 2022 (v143); pinning a v145-only toolset causes immediate failure.  
-**Local builds:** Use `Build-MSVC.ps1` which hard-codes `-vcvars_ver=14.50.35717` for local MSVC v145.  
+**Rule:** **Never** pin `toolset: "14.50"` or any specific toolset in a workflow using the
+pinned `ilammy/msvc-dev-cmd` action. GitHub-hosted runners ship VS 2022 (v143); a v145-only
+toolset causes immediate failure.
+**Local builds:** Use `Build-MSVC.ps1`, which selects the newest installed MSVC v145 toolset containing
+`atlmfc\include\atlbase.h` before sourcing `vcvars64.bat`.
 **Commits:** `91354164`, `753bf8a1`
 
 ### 1.4 Node.js 24 Migration

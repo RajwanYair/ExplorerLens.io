@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Release and nightly workflows now use reproducible clean builds, safe checkout/submodule behavior, weekly scheduling, and on-demand dispatch.
+- Build tooling now resolves installed MSVC v145/ATL, CMake, Ninja, external libraries, and cached build directories more reliably.
+- Test-only compilation failures no longer block production release binaries; CI retains them as diagnostic evidence.
+
+### Fixed
+- Repaired persistent cache initialization and removed duplicate cache implementations.
+- Repaired ICC profile constants and status handling in the engine headers.
+- Removed stale test references to archived GPU implementations and restored the current ARM64, DMA, and neural codec header surfaces.
+- Hardened SSIM, ASan, OSS-Fuzz, LZ4, and external-library staging against stale or incomplete build state.
+
 ---
 
 ## [40.0.1] — 2026-05-24 — Procyon

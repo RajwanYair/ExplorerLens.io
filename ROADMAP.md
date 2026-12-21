@@ -994,13 +994,13 @@ Footprint reduction levers:
 
 | #  | Workflow                            | Trigger          | Purpose                       |
 | -- | ----------------------------------- | ---------------- | ----------------------------- |
-| 1  | `build.yml`                       | push/PR          | MSVC x64 Release build        |
-| 2  | `catch2-tests.yml`                | push             | Catch2 test suite             |
+| 1  | `build.yml`                       | dispatch/schedule | MSVC x64 Release build        |
+| 2  | `ci-matrix.yml`                  | push/PR/dispatch | Canonical Engine and shell CI |
 | 3  | `codeql.yml`                      | push/PR + weekly | SAST security analysis        |
 | 4  | `code-quality.yml`                | push             | Code metrics                  |
 | 5  | `dependency-review.yml`           | PR               | License & vulnerability scan  |
-| 6  | `performance-regression-gate.yml` | push             | Benchmark regression gate     |
-| 7  | `ssim-validation.yml`             | weekly           | Thumbnail visual quality gate |
+| 6  | `performance-regression-gate.yml` | PR/dispatch      | Benchmark regression gate     |
+| 7  | `ssim-validation.yml`             | PR/schedule/dispatch | Thumbnail visual quality gate |
 | 8  | `release.yml`                     | tag push         | GitHub Release automation     |
 | 9  | `release-drafter.yml`             | push             | Auto release notes            |
 | 10 | `publish-packages.yml`            | release          | Package publishing            |
@@ -1039,7 +1039,7 @@ Footprint reduction levers:
 ### Pipeline Quality Gates (must-pass for merge to main)
 
 1. `build.yml` — 0 errors, 0 warnings (requires `/WX` restoration)
-2. `catch2-tests.yml` — 100% pass rate
+2. `ci-matrix.yml` — canonical build and test pass rate
 3. `codeql.yml` — 0 high/critical
 4. `performance-regression-gate.yml` — no metric > 10% regression
 5. `ssim-validation.yml` — SSIM ≥ 0.95

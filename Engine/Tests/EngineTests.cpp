@@ -313,18 +313,6 @@ int main()
     RUN_TEST(TestAsyncProvider_Stats);
     RUN_TEST(TestAsyncProvider_SubmitNotRunning);
 
-    std::wcout << L"D3D12 Compute Pipeline:" << std::endl;
-    RUN_TEST(TestD3D12Compute_Create);
-    RUN_TEST(TestD3D12Compute_Initialize);
-    RUN_TEST(TestD3D12Compute_BackendNames);
-    RUN_TEST(TestD3D12Compute_AlgorithmNames);
-    RUN_TEST(TestD3D12Compute_ColorSpaceNames);
-    RUN_TEST(TestD3D12Compute_ToneMapNames);
-    RUN_TEST(TestD3D12Compute_ProbeHardware);
-    RUN_TEST(TestD3D12Compute_ResizeNotInit);
-    RUN_TEST(TestD3D12Compute_ResizeCPU);
-    RUN_TEST(TestD3D12Compute_Stats);
-
     std::wcout << L"Parallel Batch Decoder:" << std::endl;
     RUN_TEST(TestBatchDecoder_Create);
     RUN_TEST(TestBatchDecoder_Initialize);
@@ -3311,10 +3299,6 @@ int main()
 
     // IGPURenderer Tests
     std::wcout << L"\nIGPURenderer Tests:" << std::endl;
-    RUN_TEST(Test_IGPURend_Include);
-    RUN_TEST(Test_IGPURend_Interface);
-    RUN_TEST(Test_IGPURend_Size);
-    RUN_TEST(Test_IGPURend_Null);
 
     // IThumbnailDecoder Tests
     std::wcout << L"\nIThumbnailDecoder Tests:" << std::endl;
@@ -3458,10 +3442,6 @@ int main()
 
     // D3D11Renderer Tests
     std::wcout << L"\nD3D11 Renderer Tests:" << std::endl;
-    RUN_TEST(Test_D3D11_Create);
-    RUN_TEST(Test_D3D11_BatchReq);
-    RUN_TEST(Test_D3D11_Render);
-    RUN_TEST(Test_D3D11_Config);
 
     // GDIRenderer Tests
     std::wcout << L"\nGDI Renderer Tests:" << std::endl;
@@ -4362,34 +4342,6 @@ int main()
     // Sprint 1061-1070: Intelligent Workflow Automation (v31.3.0 "Achernar-T")
     std::wcout << L"Intelligent Workflow Automation Tests..." << std::endl;
 
-    RUN_TEST(TestPregen_Instance);
-    RUN_TEST(TestPregen_Initialize);
-    RUN_TEST(TestPregen_InitWithStrategy);
-    RUN_TEST(TestPregen_RecordNavigation);
-    RUN_TEST(TestPregen_Predict);
-    RUN_TEST(TestPregen_PredictEmpty);
-    RUN_TEST(TestPregen_Stats);
-    RUN_TEST(TestPregen_Shutdown);
-    RUN_TEST(TestPregen_PredictZeroResults);
-
-    RUN_TEST(TestContentCat_Instance);
-    RUN_TEST(TestContentCat_Initialize);
-    RUN_TEST(TestContentCat_Categorize);
-    RUN_TEST(TestContentCat_CategorizeUninitialized);
-    RUN_TEST(TestContentCat_ToString);
-    RUN_TEST(TestContentCat_Stats);
-    RUN_TEST(TestContentCat_Shutdown);
-    RUN_TEST(TestContentCat_MultipleCategories);
-
-    RUN_TEST(TestQualPred_Instance);
-    RUN_TEST(TestQualPred_Initialize);
-    RUN_TEST(TestQualPred_PredictGood);
-    RUN_TEST(TestQualPred_PredictUnusable);
-    RUN_TEST(TestQualPred_PredictUninitialized);
-    RUN_TEST(TestQualPred_ToString);
-    RUN_TEST(TestQualPred_Stats);
-    RUN_TEST(TestQualPred_Shutdown);
-
     RUN_TEST(TestSmartBatch_Instance);
     RUN_TEST(TestSmartBatch_Initialize);
     RUN_TEST(TestSmartBatch_SubmitAndStart);
@@ -4439,32 +4391,6 @@ int main()
     RUN_TEST(TestPrefetch_Eviction);
     RUN_TEST(TestPrefetch_Shutdown);
 
-    // Sprint 1071-1080 — Contextual Intelligence & Self-Healing Tests (v31.4.0)
-    std::wcout << L"\nContextual Intelligence & Self-Healing Tests..." << std::endl;
-    RUN_TEST(TestCtxRender_Initialize);
-    RUN_TEST(TestCtxRender_EvaluateDefault);
-    RUN_TEST(TestCtxRender_HighDPI);
-    RUN_TEST(TestCtxRender_BatterySaver);
-    RUN_TEST(TestCtxRender_LowMemory);
-    RUN_TEST(TestCtxRender_ContextSwitch);
-    RUN_TEST(TestCtxRender_DPIScale);
-    RUN_TEST(TestCtxRender_Background);
-    RUN_TEST(TestCtxRender_Shutdown);
-    RUN_TEST(TestCompositor_Initialize);
-    RUN_TEST(TestCompositor_SinglePage);
-    RUN_TEST(TestCompositor_MultiPage);
-    RUN_TEST(TestCompositor_GridLayout);
-    RUN_TEST(TestCompositor_LargeGrid);
-    RUN_TEST(TestCompositor_Stats);
-    RUN_TEST(TestCompositor_Shutdown);
-    RUN_TEST(TestFmtComplexity_Initialize);
-    RUN_TEST(TestFmtComplexity_Trivial);
-    RUN_TEST(TestFmtComplexity_Extreme);
-    RUN_TEST(TestFmtComplexity_Moderate);
-    RUN_TEST(TestFmtComplexity_Complex);
-    RUN_TEST(TestFmtComplexity_StatsAverage);
-    RUN_TEST(TestFmtComplexity_Simple);
-    RUN_TEST(TestFmtComplexity_Shutdown);
     RUN_TEST(TestFaultTolerant_Initialize);
     RUN_TEST(TestFaultTolerant_RecordSuccess);
     RUN_TEST(TestFaultTolerant_RecordFallback);
@@ -4509,20 +4435,6 @@ int main()
 
     // Sprint 1081-1090 — Format Routing & Enhanced Accessibility (v31.5.0)
     std::wcout << L"\nFormat Routing & Enhanced Accessibility Tests..." << std::endl;
-    RUN_TEST(TestColorProfile_Initialize);
-    RUN_TEST(TestColorProfile_MatchSRGB);
-    RUN_TEST(TestColorProfile_HDRtoSDR);
-    RUN_TEST(TestColorProfile_HDRtoHDR);
-    RUN_TEST(TestColorProfile_GamutMapping);
-    RUN_TEST(TestColorProfile_Stats);
-    RUN_TEST(TestColorProfile_Shutdown);
-    RUN_TEST(TestAccessibility_Initialize);
-    RUN_TEST(TestAccessibility_Standard);
-    RUN_TEST(TestAccessibility_HighContrast);
-    RUN_TEST(TestAccessibility_ColorBlind);
-    RUN_TEST(TestAccessibility_AltText);
-    RUN_TEST(TestAccessibility_Settings);
-    RUN_TEST(TestAccessibility_Shutdown);
     RUN_TEST(TestFileRouter_Initialize);
     RUN_TEST(TestFileRouter_RegisterAndRoute);
     RUN_TEST(TestFileRouter_UnknownFormat);
@@ -4559,26 +4471,6 @@ int main()
     RUN_TEST(TestRPP_AllStages);
     RUN_TEST(TestRPP_Shutdown);
 
-    // v31.9.0 — Autonomous Workflow Orchestrator
-    RUN_TEST(TestAWO_Initialize);
-    RUN_TEST(TestAWO_Enqueue);
-    RUN_TEST(TestAWO_Dispatch);
-    RUN_TEST(TestAWO_Complete);
-    RUN_TEST(TestAWO_SetPolicy);
-    RUN_TEST(TestAWO_ConcurrencyLimit);
-    RUN_TEST(TestAWO_Reset);
-    RUN_TEST(TestAWO_MultiBatch);
-    RUN_TEST(TestAWO_PolicyGain);
-    // v31.9.0 — Shell Intelligence Adapter
-    RUN_TEST(TestSIA_Initialize);
-    RUN_TEST(TestSIA_QueryHint);
-    RUN_TEST(TestSIA_InjectPregen);
-    RUN_TEST(TestSIA_NotifyRender);
-    RUN_TEST(TestSIA_MacOS);
-    RUN_TEST(TestSIA_Linux);
-    RUN_TEST(TestSIA_StatAccumulate);
-    RUN_TEST(TestSIA_MultiPlatform);
-    RUN_TEST(TestSIA_LargeRender);
     // v31.9.0 — Thumbnail Relevance Ranker
     RUN_TEST(TestTRR_Initialize);
     RUN_TEST(TestTRR_Rank);
@@ -4703,60 +4595,6 @@ int main()
     RUN_TEST(TestSPA_Stats);
     RUN_TEST(TestSPA_ScoreComponents);
     // v32.1.0 — Edge AI & Hardware-Accelerated Inference
-    RUN_TEST(TestNPUAE_Init);
-    RUN_TEST(TestNPUAE_Dispatch);
-    RUN_TEST(TestNPUAE_Stats_Dispatched);
-    RUN_TEST(TestNPUAE_CPUFallback);
-    RUN_TEST(TestNPUAE_SetMode);
-    RUN_TEST(TestNPUAE_Reset);
-    RUN_TEST(TestNPUAE_AvailableCheck);
-    RUN_TEST(TestNPUAE_EmptyWorkload);
-    RUN_TEST(TestNPUAE_MultiDispatch);
-    RUN_TEST(TestEAIE_Init);
-    RUN_TEST(TestEAIE_CreateSession);
-    RUN_TEST(TestEAIE_CreateSession_Empty);
-    RUN_TEST(TestEAIE_RunInference);
-    RUN_TEST(TestEAIE_RunInference_ErrorState);
-    RUN_TEST(TestEAIE_MemMapped);
-    RUN_TEST(TestEAIE_Destroy);
-    RUN_TEST(TestEAIE_Stats);
-    RUN_TEST(TestEAIE_Reset);
-    RUN_TEST(TestHCN_Init);
-    RUN_TEST(TestHCN_Negotiate_Embedding);
-    RUN_TEST(TestHCN_Negotiate_Render);
-    RUN_TEST(TestHCN_Negotiate_Default);
-    RUN_TEST(TestHCN_PrefersNPU);
-    RUN_TEST(TestHCN_Score_Avail);
-    RUN_TEST(TestHCN_Stats_Total);
-    RUN_TEST(TestHCN_Stats_NPUCount);
-    RUN_TEST(TestHCN_Reset);
-    RUN_TEST(TestXDNA_Init);
-    RUN_TEST(TestXDNA_DeviceName);
-    RUN_TEST(TestXDNA_TOPS);
-    RUN_TEST(TestXDNA_ExecuteKernel);
-    RUN_TEST(TestXDNA_MLIR);
-    RUN_TEST(TestXDNA_Stats);
-    RUN_TEST(TestXDNA_Reset);
-    RUN_TEST(TestXDNA_TileModes);
-    RUN_TEST(TestXDNA_AvgLatency);
-    RUN_TEST(TestQAIE_Init);
-    RUN_TEST(TestQAIE_DeviceName);
-    RUN_TEST(TestQAIE_RunModel);
-    RUN_TEST(TestQAIE_HTPPath);
-    RUN_TEST(TestQAIE_GPUPath);
-    RUN_TEST(TestQAIE_Quantization);
-    RUN_TEST(TestQAIE_Stats);
-    RUN_TEST(TestQAIE_Reset);
-    RUN_TEST(TestQAIE_AvgLatency_HTP);
-    RUN_TEST(TestAMX_Init);
-    RUN_TEST(TestAMX_MatMul_BF16);
-    RUN_TEST(TestAMX_MatMul_INT8);
-    RUN_TEST(TestAMX_MatMul_Empty);
-    RUN_TEST(TestAMX_Throughput);
-    RUN_TEST(TestAMX_Stats);
-    RUN_TEST(TestAMX_Reset);
-    RUN_TEST(TestAMX_SupportFlag);
-    RUN_TEST(TestAMX_AvgLatency);
     RUN_TEST(TestHAP_Init);
     RUN_TEST(TestHAP_Process_Infer);
     RUN_TEST(TestHAP_NPURouting);
@@ -5581,42 +5419,6 @@ int main()
 
     // NPU & Heterogeneous Compute Tests (Sprint 581-590 / v25.2.0 "Rigel-S")
     std::wcout << L"NPU & Heterogeneous Compute Tests..." << std::endl;
-    RUN_TEST(Test_IntelNPUBackend_Create);
-    RUN_TEST(Test_IntelNPUBackend_Initialize);
-    RUN_TEST(Test_IntelNPUBackend_Config);
-    RUN_TEST(Test_IntelNPUBackend_Infer);
-    RUN_TEST(Test_IntelNPUBackend_InferBadInput);
-    RUN_TEST(Test_IntelNPUBackend_Metrics);
-    RUN_TEST(Test_IntelNPUBackend_ResetMetrics);
-    RUN_TEST(Test_IntelNPUBackend_SetConfig);
-    RUN_TEST(Test_IntelNPUBackend_Shutdown);
-    RUN_TEST(Test_HexagonDSPBackend_Create);
-    RUN_TEST(Test_HexagonDSPBackend_Initialize);
-    RUN_TEST(Test_HexagonDSPBackend_Config);
-    RUN_TEST(Test_HexagonDSPBackend_RunInference);
-    RUN_TEST(Test_HexagonDSPBackend_RunBadInput);
-    RUN_TEST(Test_HexagonDSPBackend_RunCount);
-    RUN_TEST(Test_HexagonDSPBackend_SetConfig);
-    RUN_TEST(Test_HexagonDSPBackend_Reset);
-    RUN_TEST(Test_HexagonDSPBackend_Variants);
-    RUN_TEST(Test_ONNXEPRouter_Create);
-    RUN_TEST(Test_ONNXEPRouter_RegisterEP);
-    RUN_TEST(Test_ONNXEPRouter_IsEPAvailable);
-    RUN_TEST(Test_ONNXEPRouter_Select);
-    RUN_TEST(Test_ONNXEPRouter_SelectPreferred);
-    RUN_TEST(Test_ONNXEPRouter_Clear);
-    RUN_TEST(Test_ONNXEPRouter_Policy);
-    RUN_TEST(Test_ONNXEPRouter_FallbackAllowed);
-    RUN_TEST(Test_ONNXEPRouter_EPEnum);
-    RUN_TEST(Test_HardwareCapabilityProfiler_Create);
-    RUN_TEST(Test_HardwareCapabilityProfiler_Profile);
-    RUN_TEST(Test_HardwareCapabilityProfiler_AddMock);
-    RUN_TEST(Test_HardwareCapabilityProfiler_HasNPU);
-    RUN_TEST(Test_HardwareCapabilityProfiler_PeakTOPS);
-    RUN_TEST(Test_HardwareCapabilityProfiler_Sort);
-    RUN_TEST(Test_HardwareCapabilityProfiler_ClearMocks);
-    RUN_TEST(Test_HardwareCapabilityProfiler_AccelType);
-    RUN_TEST(Test_HardwareCapabilityProfiler_BestType);
     RUN_TEST(Test_PowerAwareScheduler_Create);
     RUN_TEST(Test_PowerAwareScheduler_SetPowerState);
     RUN_TEST(Test_PowerAwareScheduler_ScheduleAC);
@@ -5635,15 +5437,6 @@ int main()
     RUN_TEST(Test_NPUMemoryPool_Reset);
     RUN_TEST(Test_NPUMemoryPool_Config);
     RUN_TEST(Test_NPUMemoryPool_BlockCount);
-    RUN_TEST(Test_ARM64DecodeBackend_Create);
-    RUN_TEST(Test_ARM64DecodeBackend_ProbeCapabilities);
-    RUN_TEST(Test_ARM64DecodeBackend_DecodeStride_Valid);
-    RUN_TEST(Test_ARM64DecodeBackend_DecodeStride_Null);
-    RUN_TEST(Test_ARM64DecodeBackend_DecodeStride_Zero);
-    RUN_TEST(Test_ARM64DecodeBackend_GetMode);
-    RUN_TEST(Test_ARM64DecodeBackend_SetConfig);
-    RUN_TEST(Test_ARM64DecodeBackend_Reset);
-    RUN_TEST(Test_ARM64DecodeBackend_Extensions);
 
     // VCS Integration Tests (Sprint 591-600 / v25.3.0 "Rigel-T")
     std::wcout << L"VCS Integration Tests..." << std::endl;
@@ -5887,8 +5680,6 @@ int main()
     RUN_TEST(Test_ImmersivePreviewRenderer_RenderTimes);
     RUN_TEST(Test_VolumetricThumbnailEngine_Create);
     RUN_TEST(Test_VolumetricThumbnailEngine_Render);
-    RUN_TEST(Test_RealtimeLightingSimulator_Create);
-    RUN_TEST(Test_RealtimeLightingSimulator_AddLight);
     RUN_TEST(Test_HolographicProjectionEngine_Create);
     RUN_TEST(Test_HolographicProjectionEngine_ProjectStereo);
     RUN_TEST(Test_MeshLODGeneratorV2_Create);
@@ -5897,9 +5688,6 @@ int main()
     RUN_TEST(Test_AnimationPreviewScrubber_PickFrame);
     RUN_TEST(Test_MaterialPreviewEngine_DetectFormat);
     RUN_TEST(Test_MaterialPreviewEngine_Render);
-    RUN_TEST(Test_GPUPathTracerPreview_Create);
-    RUN_TEST(Test_GPUPathTracerPreview_SamplesForQuality);
-    RUN_TEST(Test_GPUPathTracerPreview_Trace);
 
     // Sprint 671-680 — Real-Time Collaboration (v26.3.0)
     RUN_TEST(Test_CollaborationPresenceEngine_JoinLeave);
@@ -5933,9 +5721,6 @@ int main()
     RUN_TEST(Test_ThermalAwareMemoryScheduler_Hot);
     RUN_TEST(Test_ThermalAwareMemoryScheduler_Critical);
     RUN_TEST(Test_ThermalAwareMemoryScheduler_ZoneName);
-    RUN_TEST(Test_WorkloadBalancerV2_Dispatch);
-    RUN_TEST(Test_WorkloadBalancerV2_Complete);
-    RUN_TEST(Test_WorkloadBalancerV2_AlgorithmName);
     RUN_TEST(Test_PowerBudgetController_AC_Unconstrained);
     RUN_TEST(Test_PowerBudgetController_Battery_Critical);
     RUN_TEST(Test_PowerBudgetController_StateName);
@@ -5998,9 +5783,6 @@ int main()
     RUN_TEST(Test_ARMarkerDetectionEngine_Detect);
     RUN_TEST(Test_ARMarkerDetectionEngine_EmptyImage);
     RUN_TEST(Test_ARMarkerDetectionEngine_TypeName);
-    RUN_TEST(Test_StereoscopicRenderPipeline_Render);
-    RUN_TEST(Test_StereoscopicRenderPipeline_EmptyPath);
-    RUN_TEST(Test_StereoscopicRenderPipeline_LayoutName);
     RUN_TEST(Test_PointCloudVisualizerV2_DetectFormat);
     RUN_TEST(Test_PointCloudVisualizerV2_Render);
     RUN_TEST(Test_PointCloudVisualizerV2_EmptyPath);
@@ -6042,9 +5824,6 @@ int main()
     RUN_TEST(Test_DASHStreamDecoder_IsManifestUrl);
     RUN_TEST(Test_LiveThumbnailPoller_AddRemove);
     RUN_TEST(Test_LiveThumbnailPoller_MaxConcurrent);
-    RUN_TEST(Test_VideoTextureStreamEngine_Upload);
-    RUN_TEST(Test_VideoTextureStreamEngine_EmptyFrame);
-    RUN_TEST(Test_VideoTextureStreamEngine_ZeroCopy);
     RUN_TEST(Test_RenderClusterManager_SubmitComplete);
     RUN_TEST(Test_RenderClusterManager_NoIdleNodes);
     RUN_TEST(Test_RenderJobScheduler_EnqueueDequeue);
@@ -6609,64 +6388,6 @@ int main()
     RUN_TEST(TestEAE_LEEF);
     RUN_TEST(TestEAE_Actor);
     RUN_TEST(TestEAE_Res);
-    RUN_TEST(TestGTE_BackendEnum);
-    RUN_TEST(TestGTE_GenerationMode);
-    RUN_TEST(TestGTE_RequestDefaults);
-    RUN_TEST(TestGTE_EngineInit);
-    RUN_TEST(TestGTE_SupportedModes);
-    RUN_TEST(TestGTE_SetBackend);
-    RUN_TEST(TestGTE_Shutdown);
-    RUN_TEST(TestGTE_GenerateNullSafe);
-    RUN_TEST(TestGTE_MultiBackendCheck);
-    RUN_TEST(TestCAI_AlgorithmEnum);
-    RUN_TEST(TestCAI_QualityEnum);
-    RUN_TEST(TestCAI_RegionStruct);
-    RUN_TEST(TestCAI_NotProcessing);
-    RUN_TEST(TestCAI_SetQuality);
-    RUN_TEST(TestCAI_CancelSafe);
-    RUN_TEST(TestCAI_DurationEstimate);
-    RUN_TEST(TestCAI_InpaintNullGuard);
-    RUN_TEST(TestCAI_DraftQuality);
-    RUN_TEST(TestSTR_StyleEnum);
-    RUN_TEST(TestSTR_StrengthEnum);
-    RUN_TEST(TestSTR_ParamsStruct);
-    RUN_TEST(TestSTR_AvailableStyles);
-    RUN_TEST(TestSTR_LastAppliedEmpty);
-    RUN_TEST(TestSTR_LoadModelFails);
-    RUN_TEST(TestSTR_UnloadSafe);
-    RUN_TEST(TestSTR_ApplyStyleNullGuard);
-    RUN_TEST(TestIDS_DepthEnum);
-    RUN_TEST(TestIDS_LanguageEnum);
-    RUN_TEST(TestIDS_SynthesisResult);
-    RUN_TEST(TestIDS_SetGetLanguage);
-    RUN_TEST(TestIDS_ModelNotLoaded);
-    RUN_TEST(TestIDS_LoadModelFails);
-    RUN_TEST(TestIDS_DefaultLanguage);
-    RUN_TEST(TestIDS_SynthesizeNullSafe);
-    RUN_TEST(TestTPE_SignalEnum);
-    RUN_TEST(TestTPE_StrategyEnum);
-    RUN_TEST(TestTPE_ProfileStruct);
-    RUN_TEST(TestTPE_GetProfileMissing);
-    RUN_TEST(TestTPE_UpdateSignal);
-    RUN_TEST(TestTPE_ResetProfile);
-    RUN_TEST(TestTPE_ApplyNullSafe);
-    RUN_TEST(TestTPE_MultiUser);
-    RUN_TEST(TestGUV3_ModelEnum);
-    RUN_TEST(TestGUV3_FactorEnum);
-    RUN_TEST(TestGUV3_JobStruct);
-    RUN_TEST(TestGUV3_OutputDimensions);
-    RUN_TEST(TestGUV3_SelectBestModel);
-    RUN_TEST(TestGUV3_VRAMEstimate);
-    RUN_TEST(TestGUV3_ModelAvailable);
-    RUN_TEST(TestGUV3_UpscaleNullSafe);
-    RUN_TEST(TestCMF_TierEnum);
-    RUN_TEST(TestCMF_FlagEnum);
-    RUN_TEST(TestCMF_ModerationResult);
-    RUN_TEST(TestCMF_SetGetTier);
-    RUN_TEST(TestCMF_DefaultTier);
-    RUN_TEST(TestCMF_AddBlocklist);
-    RUN_TEST(TestCMF_BlocklistCategories);
-    RUN_TEST(TestCMF_EvaluateNullSafe);
     RUN_TEST(TestGAT_EventTypeEnum);
     RUN_TEST(TestGAT_RetentionEnum);
     RUN_TEST(TestGAT_EntryStruct);

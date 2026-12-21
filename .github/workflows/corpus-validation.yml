@@ -7,7 +7,7 @@ on:
       - 'Engine/Decoders/**'
       - 'Engine/Core/**'
       - 'data/corpus/**'
-      - 'tools/Generate-Corpus.ps1'
+      - 'build-scripts/corpus/**'
   pull_request:
     branches: [main]
     paths:
@@ -48,14 +48,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: data/corpus
-          key: corpus-v3-${{ hashFiles('tools/Generate-Corpus.ps1', 'scripts/Setup-TestCorpus.ps1', 'data/corpus/MANIFEST.json') }}
+          key: corpus-v3-${{ hashFiles('build-scripts/corpus/Generate-Corpus.ps1', 'data/corpus/MANIFEST.json') }}
           restore-keys: corpus-v3-
 
       - name: Generate synthetic test files
         if: steps.corpus-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          pwsh -NoProfile -File tools/Generate-Corpus.ps1 -Verbose
+          pwsh -NoProfile -File build-scripts/corpus/Generate-Corpus.ps1 `
+            -CorpusRoot "$env:GITHUB_WORKSPACE\data\corpus" -Verbose
           # List what was generated
           Get-ChildItem data/corpus -Recurse -File |
             Select-Object FullName, @{n='KB';e={[math]::Round($_.Length/1KB,1)}} |
@@ -66,6 +67,7 @@ jobs:
         with:
           name: test-corpus
           path: data/corpus/
+          if-no-files-found: error
           retention-days: 7
 
   build-and-validate:
@@ -89,7 +91,7 @@ jobs:
           path: data/corpus/
 
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
 
       - name: Configure
         run: cmake --preset default-release -DBUILD_CATCH2_TESTS=ON
@@ -107,20 +109,22 @@ jobs:
         shell: pwsh
         run: |
           $exe = "build\bin\EngineCatch2Tests.exe"
-          if (Test-Path $exe) {
-            & $exe --reporter junit --out build\catch2-results.xml
-          } else {
-            Write-Warning "EngineCatch2Tests.exe not found — skipping"
+          if (-not (Test-Path $exe)) {
+            throw "EngineCatch2Tests.exe not found — Catch2 validation cannot run"
+          }
+          & $exe --reporter junit --out build\catch2-results.xml
+          if ($LASTEXITCODE -ne 0) {
+            throw "Catch2 tests failed with exit code $LASTEXITCODE"
           }
 
       - name: Publish Catch2 test results
         if: always()
-        uses: dorny/test-reporter@v2
+        uses: dorny/test-reporter@df6247429542221bc30d46a036ee47af1102c451 # v2.7.0
         with:
           name: Catch2 Tests (${{ matrix.config }})
           path: build/catch2-results.xml
           reporter: java-junit
-          fail-on-error: false
+          fail-on-error: true
 
       - name: Validate corpus files (format detection)
         shell: pwsh
@@ -144,8 +148,8 @@ jobs:
               }
               $sz = (Get-Item $path).Length
               if ($sz -lt 4) {
-                Write-Warning "EMPTY/STUB: $path ($sz bytes) — skipped"
-                $skipped++
+                Write-Warning "EMPTY/STUB: $path ($sz bytes)"
+                $failed++
                 continue
               }
               Write-Host "  OK: $($fmt.name) — $path ($sz bytes)"
@@ -161,4 +165,5 @@ jobs:
         with:
           name: test-results-${{ matrix.config }}
           path: build/*.xml
+          if-no-files-found: error
           retention-days: 30

@@ -1,6 +1,6 @@
 ﻿# FORMAT_VALIDATION_STATUS.md
 
-> **Auto-generated** — update by running `tools/Validate-Corpus.ps1 -UpdateBadges`  
+> **Auto-generated** — update by running `build-scripts/corpus/Validate-Corpus.ps1 -UpdateBadges`
 > Last updated: v39.9.0 (2026-07-18)
 
 ## Summary
@@ -82,7 +82,7 @@
 
 ## Validation Procedure
 
-1. Generate corpus: `tools\Generate-Corpus.ps1`
+1. Generate corpus: `build-scripts\corpus\Generate-Corpus.ps1`
 1. Build engine: `.\build-scripts\Build-MSVC.ps1 -Test`
 1. Run full validation: `tools\Validate-Corpus.ps1 -Verbose`
 1. Expected: all `✅ Pass` entries decode within 2× their P50 baseline

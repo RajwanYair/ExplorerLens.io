@@ -52,10 +52,10 @@
   <text x="349" y="230" text-anchor="middle" fill="#f778ba" font-size="11" font-weight="600">perf-regression.yml</text>
   <text x="349" y="245" text-anchor="middle" fill="#8b949e" font-size="9">P95 latency gate</text>
   <rect x="438" y="212" width="150" height="42" rx="6" fill="#21262d" stroke="#f778ba" stroke-width="1.5"/>
-  <text x="513" y="230" text-anchor="middle" fill="#f778ba" font-size="11" font-weight="600">catch2-tests.yml</text>
-  <text x="513" y="245" text-anchor="middle" fill="#8b949e" font-size="9">Catch2 + corpus</text>
+  <text x="513" y="230" text-anchor="middle" fill="#f778ba" font-size="11" font-weight="600">ssim-validation.yml</text>
+  <text x="513" y="245" text-anchor="middle" fill="#8b949e" font-size="9">SSIM quality gate</text>
   <rect x="602" y="212" width="150" height="42" rx="6" fill="#21262d" stroke="#f778ba" stroke-width="1.5"/>
-  <text x="677" y="230" text-anchor="middle" fill="#f778ba" font-size="11" font-weight="600">corpus-validate.yml</text>
+  <text x="677" y="230" text-anchor="middle" fill="#f778ba" font-size="11" font-weight="600">corpus-validation.yml</text>
   <text x="677" y="245" text-anchor="middle" fill="#8b949e" font-size="9">Real file validation</text>
   <!-- Row 5: Release -->
   <text x="32" y="292" fill="#8b949e" font-size="11" font-weight="600">RELEASE</text>
@@ -70,6 +70,6 @@
   <text x="567" y="305" text-anchor="middle" fill="#8b949e" font-size="9">Docs → GitHub Pages</text>
   <!-- Legend -->
   <rect x="760" y="272" width="120" height="42" rx="6" fill="#21262d" stroke="#30363d"/>
-  <text x="820" y="290" text-anchor="middle" fill="#c9d1d9" font-size="10" font-weight="600">18 Workflows</text>
-  <text x="820" y="305" text-anchor="middle" fill="#8b949e" font-size="9">0 warnings policy</text>
+  <text x="820" y="290" text-anchor="middle" fill="#c9d1d9" font-size="10" font-weight="600">31 Workflows</text>
+  <text x="820" y="305" text-anchor="middle" fill="#8b949e" font-size="9">Core surfaces shown</text>
 </svg>

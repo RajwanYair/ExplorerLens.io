@@ -60,18 +60,18 @@ $allOk = $true
 Write-Step "1/4" "Validating required build tools"
 
 $requiredTools = @(
-    @{ Name = "cmake";   Fix = "Install machine-wide: winget install --id Kitware.CMake --scope machine" },
-    @{ Name = "ninja";   Fix = "Install machine-wide: winget install --id Ninja-build.Ninja --scope machine" },
+    @{ Name = "cmake";   Fix = "Install machine-wide with Scoop: scoop install cmake --global (winget fallback: Kitware.CMake)" },
+    @{ Name = "ninja";   Fix = "Install machine-wide with Scoop: scoop install ninja --global (winget fallback: Ninja-build.Ninja)" },
     @{ Name = "ctest";   Fix = "Comes with cmake — re-install cmake if missing" },
-    @{ Name = "pwsh";    Fix = "Install machine-wide: winget install --id Microsoft.PowerShell --scope machine" }
+    @{ Name = "pwsh";    Fix = "Install machine-wide with Scoop: scoop install pwsh --global" }
 )
 
 $optionalTools = @(
     @{ Name = "cl";      Fix = "Install VS 2026 BuildTools machine-wide with Microsoft.VisualStudio.Workload.VCTools and Microsoft.VisualStudio.Component.VC.Tools.x86.x64" },
     @{ Name = "link";    Fix = "Part of the machine-wide MSVC v145 toolset" },
-    @{ Name = "nasm";    Fix = "Install machine-wide: winget install --id NASM.NASM --scope machine (needed for libAV1/libjpeg-turbo)" },
-    @{ Name = "7z";      Fix = "Install machine-wide: winget install --id 7zip.7zip --scope machine (needed for extracting external libraries)" },
-    @{ Name = "git";     Fix = "Install machine-wide: winget install --id Git.Git --scope machine" }
+    @{ Name = "nasm";    Fix = "Install machine-wide with Scoop: scoop install nasm --global (needed for libAV1/libjpeg-turbo)" },
+    @{ Name = "7z";      Fix = "Install machine-wide with Scoop: scoop install 7zip --global (needed for extracting external libraries)" },
+    @{ Name = "git";     Fix = "Install machine-wide with Scoop: scoop install git --global" }
 )
 
 foreach ($tool in $requiredTools) {

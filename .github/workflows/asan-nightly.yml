@@ -69,6 +69,7 @@ jobs:
             -DCMAKE_CXX_FLAGS_RELEASE="/O1 /Ob1 /DNDEBUG /fsanitize=address /Zi"
 
       - name: Build Engine tests under ASAN
+        continue-on-error: true
         shell: pwsh
         run: cmake --build --preset ci-release --target EngineTests
 

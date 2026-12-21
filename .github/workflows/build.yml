@@ -61,20 +61,47 @@ jobs:
       # No toolset pin: auto-selects latest VS on runner (currently v143/VS2022).
       # When GitHub provides VS 2026 runners, this auto-upgrades to v145.
       - name: Setup MSVC (latest available)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
       # ── sccache — compiler cache for faster rebuilds ─────────
       - name: Setup sccache
-        uses: mozilla-actions/sccache-action@v0.0.7
+        id: sccache
+        continue-on-error: true
+        uses: mozilla-actions/sccache-action@054db53350805f83040bf3e6e9b8cf5a139aa7c9 # v0.0.7
+
+      - name: Check sccache server
+        id: sccache_check
+        if: steps.sccache.outcome == 'success'
+        shell: pwsh
+        run: |
+          $sccache = Get-Command sccache -ErrorAction SilentlyContinue
+          if (-not $sccache) {
+            Write-Host 'sccache is unavailable; using direct compiler invocation.' -ForegroundColor Yellow
+            'available=false' >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          & $sccache.Source --show-stats
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host 'sccache server is unavailable; using direct compiler invocation.' -ForegroundColor Yellow
+            'available=false' >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          'available=true' >> $env:GITHUB_OUTPUT
 
       - name: Configure sccache environment
+        if: steps.sccache_check.outputs.available == 'true'
         shell: pwsh
         run: |
           echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> $env:GITHUB_ENV
           echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> $env:GITHUB_ENV
-          echo "SCCACHE_GHA_ENABLED=true" >> $env:GITHUB_ENV
+          echo "SCCACHE_GHA_ENABLED=on" >> $env:GITHUB_ENV
+
+      - name: Use direct compiler fallback
+        if: steps.sccache.outcome != 'success' || steps.sccache_check.outputs.available != 'true'
+        shell: pwsh
+        run: Write-Host 'Compiler cache unavailable; CMake will invoke MSVC directly.' -ForegroundColor Yellow
 
       # ── Build external libraries from source (cache miss path) ──────────────
       # Never commit pre-built .lib files — they corrupt across MSVC versions.

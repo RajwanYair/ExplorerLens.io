@@ -11,8 +11,8 @@
 | ------ | --------- | --------------- | -------- | -------------- |
 | **MSVC (cl.exe)** | 19.50.35720 (v145) | 19.50.35720 | ✅ Current | VS 18 2026 BuildTools |
 | **MSBuild** | 18.3 | 18.3 | ✅ Current | Bundled with VS 18 |
-| **CMake** | 4.4.3 | 4.4.3 | ✅ Current | `winget install --id Kitware.CMake --exact --scope machine` |
-| **Ninja** | 1.13.2 | 1.13.2 | ✅ Current | `winget install --id Ninja-build.Ninja --exact --scope machine` |
+| **CMake** | 4.4.3 | 4.4.3 | ✅ Current | `scoop install cmake --global` |
+| **Ninja** | 1.13.2 | 1.13.2 | ✅ Current | `scoop install ninja --global` |
 | **Windows SDK** | 10.0.26100.0 | 10.0.26100.0 | ✅ Current | VS Installer |
 | **vcpkg** | 2026-02-21 | 2026-02-21 | ✅ Current | Bundled with VS 18 |
 
@@ -20,21 +20,21 @@
 
 | Tool | Current | Latest Stable | Status | Install |
 | ------ | --------- | --------------- | -------- | --------- |
-| **Git** | 2.53.0.2 | 2.53.0.2 | ✅ Current | `winget install --id Git.Git --exact --scope machine` |
-| **LLVM / Clang** | 22.1.1 | 22.1.1 | ✅ Current | Machine-wide vendor installer |
-| **MinGW** | 15.2.0-rt_v13-rev1 | 15.2.0-rt_v13-rev1 | ✅ Current | Machine-wide vendor installer |
-| **NASM** | 3.02 | 3.02 | ✅ Current | Machine-wide vendor installer |
-| **Meson** | 1.12.0 | 1.12.0 | ✅ Current | Machine-wide vendor installer |
-| **NuGet** | 7.9.0 | 7.9.0 | ✅ Current | Machine-wide vendor installer |
-| **7-Zip** | 26.00 | 26.00 | ✅ Current | Machine-wide vendor installer |
+| **Git** | 2.53.0.2 | 2.53.0.2 | ✅ Current | `scoop install git --global` |
+| **LLVM / Clang** | 22.1.1 | 22.1.1 | ✅ Current | `scoop install llvm --global` |
+| **MinGW** | 15.2.0-rt_v13-rev1 | 15.2.0-rt_v13-rev1 | ✅ Current | `scoop install mingw --global` |
+| **NASM** | 3.02 | 3.02 | ✅ Current | `scoop install nasm --global` |
+| **Meson** | 1.12.0 | 1.12.0 | ✅ Current | `scoop install meson --global` |
+| **NuGet** | 7.9.0 | 7.9.0 | ✅ Current | `scoop install nuget --global` |
+| **7-Zip** | 26.00 | 26.00 | ✅ Current | `scoop install 7zip --global` |
 | **WiX** | 6.0.2 | 6.0.2 | ✅ Current | Machine-wide installer under `C:\Program Files` or `C:\ProgramData` |
-| **cppcheck** | 2.20.0 | 2.20.0 | ✅ Current | Machine-wide vendor installer |
-| **graphviz** | 14.1.4 | 14.1.4 | ✅ Current | Machine-wide vendor installer |
-| **delta** | 0.19.2 | 0.19.2 | ✅ Current | Machine-wide vendor installer |
-| **fd** | 10.4.2 | 10.4.2 | ✅ Current | Machine-wide vendor installer |
-| **innounp** | 2.67.6 | 2.67.6 | ✅ Current | Machine-wide vendor installer |
-| **PowerShell** | 7.6.0 | 7.6.0 | ✅ Current | `winget upgrade PowerShell` |
-| **sccache** | 0.18.0 | 0.18.0 | ✅ Current | `winget install --id Mozilla.sccache --exact --scope machine` |
+| **cppcheck** | 2.20.0 | 2.20.0 | ✅ Current | `scoop install cppcheck --global` |
+| **graphviz** | 14.1.4 | 14.1.4 | ✅ Current | `scoop install graphviz --global` |
+| **delta** | 0.19.2 | 0.19.2 | ✅ Current | `scoop install delta --global` |
+| **fd** | 10.4.2 | 10.4.2 | ✅ Current | `scoop install fd --global` |
+| **innounp** | 2.67.6 | 2.67.6 | ✅ Current | `scoop install innounp --global` |
+| **PowerShell** | 7.6.0 | 7.6.0 | ✅ Current | `scoop install pwsh --global` |
+| **sccache** | 0.18.0 | 0.18.0 | ✅ Current | `scoop install sccache --global` |
 
 ## AI Tooling & Automation Surface
 
@@ -47,6 +47,24 @@
 | Repository-local skills | `.github/skills/*/SKILL.md` | ✅ Current | Build/release and workflow/MCP capability playbooks |
 | MCP server configuration | `.vscode/mcp.json` | ✅ Current | GitHub + filesystem + docs-scoped server inventory |
 | AI tooling capability reference | `.github/standards/ai-tooling-capabilities.md` | ✅ Current | Canonical inventory and maintenance contract |
+
+## Tool Sourcing Policy
+
+Prefer open-source tools installed machine-wide with Scoop: CMake, Ninja, Git,
+PowerShell 7, Node.js/npm, vcpkg, sccache, NASM, Meson, NuGet, 7-Zip,
+LLVM/Clang, MinGW, cppcheck, Graphviz, delta, fd, and local MCP servers.
+The setup scripts use winget only as a fallback when Scoop is unavailable.
+
+The Windows-native product still requires Microsoft platform components:
+MSVC/ATL, MSBuild, and the Windows SDK. These provide the compiler, COM/ATL
+headers, Windows libraries, and the Visual Studio project build path; replacing
+them would require a separate portability effort and would not preserve the
+current Shell Extension contract.
+
+VS Code, Copilot Chat, GitHub Actions, GitHub Pull Requests, and the hosted
+GitHub MCP endpoint are optional Microsoft/GitHub services. The local
+filesystem, memory, sequential-thinking, Playwright, and Context7 MCP servers
+remain independently runnable local packages.
 
 ## External Libraries (Statically Linked)
 
@@ -99,15 +117,13 @@
 
 ### For machine-wide tools
 
-> `packaging/scoop/scoopfile.json` is retained as legacy distribution metadata and is
-> not a supported local setup path. Install or update local tools at machine scope.
+> `packaging/scoop/scoopfile.json` records the open-source auxiliary tool names.
+> Install or update them at machine scope; the setup scripts prefer Scoop and use
+> winget only as a fallback.
 
 ```powershell
-# Install or update core tools at machine scope
-winget install --id Kitware.CMake --exact --scope machine
-winget install --id Ninja-build.Ninja --exact --scope machine
-winget install --id Git.Git --exact --scope machine
-winget install --id Mozilla.sccache --exact --scope machine
+# Install or update core open-source tools at machine scope
+scoop install cmake ninja git sccache --global
 
 # Use the vendor installer for tools without a verified winget package ID.
 # Run elevated when the installer writes under C:\Program Files or C:\ProgramData.
@@ -116,20 +132,20 @@ winget install --id Mozilla.sccache --exact --scope machine
 ### For external libraries
 
 1. Download new version source
-2. Update version in build script filename (e.g., `Build-Zlib.ps1`)
-3. Update version in `Build-Library-Core.ps1` if needed
-4. Clean build: `.\build-scripts\external-libs\Build-<Library>.ps1 -Clean`
-5. Update this file with new version
-6. Update `copilot-instructions.md` version table
-7. Run full build + test: `.\build-scripts\Build-MSVC.ps1 -Clean -Test`
+1. Update version in build script filename (e.g., `Build-Zlib.ps1`)
+1. Update version in `Build-Library-Core.ps1` if needed
+1. Clean build: `\.\build-scripts\external-libs\Build-<Library>.ps1 -Clean`
+1. Update this file with new version
+1. Update `copilot-instructions.md` version table
+1. Run full build + test: `\.\build-scripts\Build-MSVC.ps1 -Clean -Test`
 
 ### For MSVC toolchain
 
 1. Run VS Installer → Update VS 18 BuildTools
-2. Update `copilot-instructions.md` with new cl.exe version
-3. Update `build-method.md` tool paths
-4. Update `c_cpp_properties.json` compiler path
-5. Clean build and verify zero warnings
+1. Update `copilot-instructions.md` with new cl.exe version
+1. Update `build-method.md` tool paths
+1. Update `c_cpp_properties.json` compiler path
+1. Clean build and verify zero warnings
 
 ## Version Checking Script
 

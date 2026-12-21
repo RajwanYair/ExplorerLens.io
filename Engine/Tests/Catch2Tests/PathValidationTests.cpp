@@ -55,7 +55,7 @@ inline PathRejection ValidatePath(std::string_view path,
     // 3. Length
     if (path.size() > MAX_PATH_LEN) return PathRejection::TOO_LONG;
 
-    // 4. UNC / device namespace: \\server\share, \\.\, \\?\
+    // 4. UNC / device namespace: \\server\share, \\.\, or \\?\ prefixes
     if (path.size() >= 2 && path[0] == '\\' && path[1] == '\\')
         return PathRejection::UNC_FORBIDDEN;
 

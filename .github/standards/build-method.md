@@ -21,11 +21,18 @@
 ### Tool Paths (Auto-detected on this machine)
 
 ```powershell
-# Visual Studio Build Tools 18.3.0 (2026) — MSVC v145 toolset
-$VSPath = "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools"
+# Visual Studio 18 (2026) — select the newest installed MSVC v145 toolset with ATL
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$VSPath = & $vswhere -latest -products '*' -version '[18.0,19.0)' `
+  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+$toolset = Get-ChildItem "$VSPath\VC\Tools\MSVC" -Directory |
+  Where-Object Name -Match '^14\.5\d\.' |
+  Where-Object { Test-Path "$($_.FullName)\atlmfc\include\atlbase.h" } |
+  Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 $MSBuild = "$VSPath\MSBuild\Current\Bin\amd64\MSBuild.exe"
 $vcvars64 = "$VSPath\VC\Auxiliary\Build\vcvars64.bat" # Preferred over vcvarsall
-$cl = "$VSPath\VC\Tools\MSVC\14.50.35717\bin\Hostx64\x64\cl.exe" # v19.50.35720
+$cl = "$($toolset.FullName)\bin\Hostx64\x64\cl.exe"
+Write-Host "Using MSVC v145 with ATL: $($toolset.Name)"
 
 # CMake 4.2+ (machine-wide; resolved from machine PATH or Program Files)
 $CMake = "C:\Program Files\CMake\bin\cmake.exe"
@@ -44,8 +51,8 @@ Clang from PATH instead of MSVC.
 
 ```powershell
 # The Build-MSVC.ps1 script handles this automatically.
-# For manual builds:
-cmd /c '"C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=14.50.35717 && powershell'
+# For manual builds, use the same ATL-capable toolset selected above:
+cmd /c "`"$vcvars64`" -vcvars_ver=$($toolset.Name) && powershell"
 ```
 
 ### Compiler Flags
@@ -107,7 +114,7 @@ UNICODE / _UNICODE — Unicode build
 
 ```powershell
 # IMPORTANT: Source vcvars first! Without this, CMake picks Clang from PATH.
-cmd /c '"C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" -vcvars_ver=14.50.35717 && powershell'
+cmd /c "`"$vcvars64`" -vcvars_ver=$($toolset.Name) && powershell"
 
 # Configure (generates build/build.ninja)
 cmake --preset default-release

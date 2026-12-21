@@ -13,6 +13,13 @@
 namespace ExplorerLens {
 namespace Engine {
 
+enum class AcceleratorType {
+    CPU,
+    GPU,
+    NPU,
+    DSP
+};
+
 enum class NPUPowerMode {
     AC,
     Battery,

@@ -97,19 +97,23 @@ if ($LoadMsvcEnv -and $env:MSVC_ENV_LOADED -ne '1') {
         $vsPath = & $vswhere -latest -products '*' -version '[18.0,19.0)' `
             -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
         $vcvars = "$vsPath\VC\Auxiliary\Build\vcvars64.bat"
+        $toolset = Get-ChildItem -LiteralPath (Join-Path $vsPath 'VC\Tools\MSVC') -Directory -ErrorAction SilentlyContinue |
+            Where-Object Name -Match '^14\.5\d\.' |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'atlmfc\include\atlbase.h') -PathType Leaf } |
+            Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 
-        if (Test-Path -LiteralPath $vcvars) {
+        if ($toolset -and (Test-Path -LiteralPath $vcvars)) {
             # Import all env vars set by vcvars64.bat into this PowerShell process
-            $envDump = cmd /c "`"$vcvars`" >nul 2>&1 && set" 2>$null
+            $envDump = cmd /c "`"$vcvars`" -vcvars_ver=$($toolset.Name) >nul 2>&1 && set" 2>$null
             foreach ($line in $envDump) {
                 if ($line -match '^([^=]+)=(.*)$') {
                     [System.Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
                 }
             }
             $env:MSVC_ENV_LOADED = '1'
-            Write-Host "[EL] MSVC env loaded from: $vsPath" -ForegroundColor DarkGray
+            Write-Host "[EL] MSVC $($toolset.Name) with ATL loaded from: $vsPath" -ForegroundColor DarkGray
         } else {
-            Write-Warning "[EL] vcvars64.bat not found — expected at: $vcvars"
+            Write-Warning "[EL] ATL-capable MSVC v145 or vcvars64.bat not found — expected at: $vcvars"
         }
     } else {
         Write-Warning "[EL] vswhere.exe not found — install Visual Studio Build Tools"

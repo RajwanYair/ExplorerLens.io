@@ -44,7 +44,7 @@ enum class WinGetManifestTier : uint8_t {
 
 // ─── Installer type ──────────────────────────────────────────────────────────
 
-enum class WinGetInstallerType : uint8_t {
+enum class WinGetPublishInstallerType : uint8_t {
     MSI         = 0,
     MSIX        = 1,
     INNO        = 2,
@@ -55,8 +55,8 @@ enum class WinGetInstallerType : uint8_t {
 
 // ─── Installer entry ─────────────────────────────────────────────────────────
 
-struct WinGetInstallerEntry final {
-    WinGetInstallerType type          = WinGetInstallerType::MSI;
+struct WinGetPublishInstallerEntry final {
+    WinGetPublishInstallerType type   = WinGetPublishInstallerType::MSI;
     const char*         arch          = "x64";   // "x86", "x64", "arm64"
     const char*         url           = nullptr;
     char                sha256[65]    = {};       // 64 hex chars + NUL
@@ -77,7 +77,7 @@ struct WinGetPublishConfig final {
     const char*          packageId       = "RajwanYair.ExplorerLens";
     const char*          version         = nullptr;  // e.g. "39.9.0"
     WinGetManifestTier   tier            = WinGetManifestTier::MULTI_FILE;
-    WinGetInstallerEntry installer;
+    WinGetPublishInstallerEntry installer;
     bool                 dryRun          = false;   // validate only, don't submit PR
     bool                 autoFork        = true;    // fork winget-pkgs if needed
     const char*          wingetCreatePath = nullptr; // path to wingetcreate.exe
@@ -133,7 +133,7 @@ public:
     void Configure(const WinGetPublishConfig& config) noexcept { m_config = config; }
 
     // Build YAML manifest in memory; populate m_manifestYaml
-    WinGetPublishStatus Build(const char* version, const WinGetInstallerEntry& installer) noexcept;
+    WinGetPublishStatus Build(const char* version, const WinGetPublishInstallerEntry& installer) noexcept;
 
     // Validate using wingetcreate validate
     WinGetPublishStatus Validate() noexcept;
@@ -142,7 +142,7 @@ public:
     WinGetPublishResult Submit() noexcept;
 
     // Full pipeline: Build → Validate → Submit (or DryRun)
-    WinGetPublishResult Publish(const char* version, const WinGetInstallerEntry& installer) noexcept;
+    WinGetPublishResult Publish(const char* version, const WinGetPublishInstallerEntry& installer) noexcept;
 
     bool IsManifestBuilt() const noexcept { return m_manifestBuilt; }
     uint32_t SubmissionsTotal() const noexcept { return m_submissionsTotal; }
@@ -159,7 +159,7 @@ private:
 
 inline WinGetPublishStatus WinGetPublisher::Build(
     const char*                  version,
-    const WinGetInstallerEntry&  installer) noexcept
+    const WinGetPublishInstallerEntry& installer) noexcept
 {
     if (!version || version[0] == '\0') return WinGetPublishStatus::VERSION_MISSING;
     if (!installer.IsValid())           return WinGetPublishStatus::INSTALLER_URL_EMPTY;
@@ -189,7 +189,7 @@ inline WinGetPublishResult WinGetPublisher::Submit() noexcept {
 
 inline WinGetPublishResult WinGetPublisher::Publish(
     const char*                  version,
-    const WinGetInstallerEntry&  installer) noexcept
+    const WinGetPublishInstallerEntry& installer) noexcept
 {
     WinGetPublishResult r{};
     auto buildStatus = Build(version, installer);

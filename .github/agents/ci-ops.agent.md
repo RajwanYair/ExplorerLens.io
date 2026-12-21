@@ -116,5 +116,5 @@ When reporting audit results, use this table format:
 | ---------- | -------- | --------- | -------- | -------- |
 | ci-matrix.yml | actions/checkout | @v4 | @v4 | ✅ OK |
 | release.yml | softprops/action-gh-release | @v2 | @v2 | ✅ OK |
-| catch2-tests.yml | lukka/get-cmake | @v4.3.1 | @v4.3.1 | ✅ OK |
+| ci-matrix.yml | actions/checkout | @v4 | @v4 | ✅ OK |
 ```

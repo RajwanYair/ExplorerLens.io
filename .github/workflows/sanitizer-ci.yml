@@ -84,10 +84,9 @@ jobs:
           fetch-depth: 1
 
       - name: Setup MSVC (v145)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
-          toolset: 14.5
 
       - name: Configure with ASAN
         shell: pwsh
@@ -136,10 +135,9 @@ jobs:
           fetch-depth: 1
 
       - name: Setup MSVC (v145)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
-          toolset: 14.5
 
       - name: Configure with UBSAN
         shell: pwsh

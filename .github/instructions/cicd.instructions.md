@@ -11,16 +11,17 @@ applyTo: "**/*.yml,**/*.yaml,.github/**"
 **Root cause of issues #145, #148–#156, #158–#160 (v31.2.0–v32.1.3):**
 GitHub-hosted `windows-latest` runner ships VS2022 (MSVC v143). Local dev uses VS 18 2026
 BuildTools (MSVC v145). Pinning `toolset: "14.50"` (or any specific toolset) in
-`ilammy/msvc-dev-cmd@v1` causes ALL CI builds to fail because v145 does not exist on runners.
+An `ilammy/msvc-dev-cmd` step with `toolset: "14.50"` causes ALL CI builds to fail
+because v145 does not exist on runners.
 
 ```yaml
 # ❌ WRONG — fails on GitHub-hosted runners (toolset 14.50 not installed)
-- uses: ilammy/msvc-dev-cmd@v1
+- uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
   with:
     toolset: "14.50"
 
 # ✅ CORRECT — lets the runner use whatever VS version is available
-- uses: ilammy/msvc-dev-cmd@v1
+- uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
   with:
     arch: x64
 ```
@@ -80,7 +81,8 @@ All 13 issues from v31.2.0–v32.1.3 were closed by commit `c9e241d2` on 2026-04
 
 ## Workflow Design Principles
 
-- Pin action versions to a full SHA or semver tag (`@v4`, not `@main`)
+- Use approved semver tags for first-party actions (`actions/*` and `github/*`); pin
+  third-party actions to full commit SHAs with a human-readable version comment.
 - Use `permissions: contents: read` (least privilege) as default
 - Cache pip dependencies to speed up runs
 - Run on both push to main and pull_request
@@ -308,28 +310,37 @@ Build and test steps should emit timing via `::notice::` annotations:
 
 | Workflow | Trigger | Role |
 | ---------- | --------- | ------ |
-| `ci-matrix.yml` | push/PR | Canonical CI build matrix |
+| `asan-nightly.yml` | schedule/dispatch/PR | AddressSanitizer validation |
+| `auto-label.yml` | issues/PR/dispatch | Auto-labeling |
+| `binary-size.yml` | PR/dispatch | Size regression gate |
 | `build.yml` | dispatch/schedule | Manual verification build |
-| `reusable-build.yml` | workflow_call | DRY build+test callable |
-| `pr-checks.yml` | PR | Title, size, changelog validation |
-| `release.yml` | tags `v*` | Release packaging + artifacts |
-| `docs-validation.yml` | docs/SVG changes | MkDocs + SVG validation |
-| `code-quality.yml` | push/PR | Static analysis |
-| `codeql.yml` | push/PR/schedule | Security scanning |
-| `coverage.yml` | push | Coverage collection |
-| `catch2-tests.yml` | push/PR | Catch2 test surface |
-| `performance-regression-gate.yml` | push/PR | Perf regression gate |
-| `corpus-validation.yml` | push/PR | Test corpus validation |
-| `screenshot-regression.yml` | push/PR | Visual regression |
-| `binary-size.yml` | push/PR | Size regression gate |
-| `toolchain-verify.yml` | dispatch | Tool availability check |
-| `publish-packages.yml` | release | Package registry publish |
-| `release-drafter.yml` | push | Release note drafting |
-| `pages.yml` | push | Documentation site |
-| `auto-label.yml` | issues/PR | Auto-labeling |
-| `sync-labels.yml` | dispatch | Label catalog sync |
-| `stale.yml` | schedule | Issue/PR staleness |
+| `ci-matrix.yml` | push/PR/dispatch | Canonical CI build matrix |
+| `code-quality.yml` | push/PR/dispatch | Static analysis |
+| `codeql.yml` | push/PR/schedule/dispatch | Security scanning |
+| `corpus-validation.yml` | push/PR/dispatch | Test corpus validation |
+| `coverage.yml` | push/PR/dispatch | Coverage collection |
+| `dependency-review.yml` | PR | License and vulnerability scan |
+| `devcontainer-test.yml` | PR/schedule/dispatch | Clone-to-build validation |
+| `docs-validation.yml` | push/PR/dispatch | MkDocs and SVG validation |
+| `fuzz-ci.yml` | dispatch | libFuzzer validation |
+| `nightly.yml` | schedule/dispatch | Nightly build and corpus validation |
 | `notify-failure.yml` | workflow_run | Failure notifications |
+| `oss-fuzz-nightly.yml` | schedule/dispatch | OSS-Fuzz decoder validation |
+| `pages.yml` | push/dispatch | Documentation site deployment |
+| `performance-regression-gate.yml` | PR/dispatch | Performance regression gate |
+| `pin-actions.yml` | release/dispatch | SHA-pin action references |
+| `pr-checks.yml` | PR/dispatch | Title, size, changelog, and version validation |
+| `publish-packages.yml` | release/dispatch | Package registry publishing |
+| `release-drafter.yml` | push/PR/dispatch | Release note drafting |
+| `release.yml` | tags `v*`/dispatch | Release packaging and artifacts |
+| `reusable-build.yml` | workflow_call | Reusable Engine build and test |
+| `sanitizer-ci.yml` | dispatch | ASAN and UBSAN validation |
+| `sbom-attestation.yml` | release/dispatch | SBOM and provenance attestation |
+| `screenshot-regression.yml` | push/PR/dispatch | Visual regression |
+| `ssim-validation.yml` | PR/schedule/dispatch | Thumbnail quality gate |
+| `stale.yml` | schedule/dispatch | Issue and PR staleness |
+| `sync-labels.yml` | push/dispatch | Label catalog synchronization |
+| `toolchain-verify.yml` | push/PR/dispatch | Tool availability check |
 
 ---
 
@@ -460,20 +471,22 @@ verify:
 
 ### Rules
 
-1. **Always pin to a semver tag** (`@v4`, `@v2`) — never use `@main`, `@latest`, or branch refs.
-2. **SHA pinning** is preferred for third-party actions outside `actions/*` org:
+1. **First-party actions** under `actions/*` and `github/*` may use approved semver tags
+  (`@v4`, `@v7`) — never use `@main`, `@latest`, or branch refs.
+2. **Third-party actions** must use an immutable 40-character commit SHA, not a tag:
    ```yaml
    # ✅ SHA-pinned third-party action
-   - uses: softprops/action-gh-release@c062e08bd532815e2082a375ba9127f6a901eb57  # v2.2.1
+  - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65  # v2.6.2
    # ✅ Semver-pinned official action
    - uses: actions/checkout@v4
    # ❌ Branch reference — supply-chain risk
    - uses: some-org/action@main
    ```
 3. **Comment the human-readable version** next to SHA pins for auditability.
-4. **Audit quarterly** — run `grep -rn 'uses:' .github/workflows/ | grep -v '@v'` to find unpinned refs.
+4. **Audit quarterly** — run `Pin-Actions.ps1` in dry-run mode; it checks third-party refs
+  while intentionally leaving first-party semver tags unchanged.
 
-### Approved Action Inventory (v36.5.0)
+### Approved Action Inventory (v40.0.1)
 
 | Action | Pinned Version | Notes |
 | -------- | --------------- | ------- |
@@ -485,11 +498,11 @@ verify:
 | `actions/setup-node` | `@v4` | Official |
 | `actions/github-script` | `@v7` | Official |
 | `github/codeql-action/*` | `@v4` | GitHub Security |
-| `ilammy/msvc-dev-cmd` | `@v1` | MSVC environment setup |
-| `lukka/get-cmake` | `@v4.3.1` | CMake/Ninja provisioning |
-| `softprops/action-gh-release` | `@v2` | Release asset publishing |
-| `dorny/test-reporter` | `@v1` | Test result rendering |
-| `EndBug/label-sync` | `@v2` | Label catalog sync |
+| `ilammy/msvc-dev-cmd` | `@0b201ec...` (`v1.13.0`) | MSVC environment setup |
+| `lukka/get-cmake` | `@ea83089...` (`v4.3.1`) | CMake/Ninja provisioning |
+| `softprops/action-gh-release` | `@3bb1273...` (`v2.6.2`) | Release asset publishing |
+| `dorny/test-reporter` | `@df62474...` (`v2.7.0`) | Test result rendering |
+| `EndBug/label-sync` | `@5207415...` (`v2.3.3`) | Label catalog sync |
 
 ---
 

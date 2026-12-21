@@ -33,17 +33,21 @@ ExplorerLens is configured for the current 2026 GitHub Copilot and VS Code agent
 | ------- | ---------- | ------ |
 | Repository rules | `.github/copilot-instructions.md` | Primary project contract for agents and Copilot |
 | Scoped instructions | `.github/instructions/*.instructions.md` | Pattern-specific rules for CI, tests, versions, size policy, and workspace behavior |
-| Custom agents | `.github/agents/*.agent.md` | 5 repo-specialized agents (ExplorerLens, Docs, Release, TestCorpus, CI-Ops) + Explore |
-| Prompt templates | `.github/prompts/*.prompt.md` | 14 reusable prompts for review, tests, scaffolding, release, debug, CI, and diagrams |
+| Custom agents | `.github/agents/*.agent.md` | 7 repo-specialized agents (ExplorerLens, Docs, Release, TestCorpus, Corpus, CI-Ops, Performance) + Explore |
+| Prompt templates | `.github/prompts/*.prompt.md` | 15 reusable prompts for review, tests, scaffolding, release, debug, CI, and diagrams |
 | Repository skills | `.github/skills/*/SKILL.md` | 7 focused task playbooks for build, docs, decoders, corpus, perf, workflows, ci-ops |
 | Capability reference | `.github/standards/ai-tooling-capabilities.md` | Canonical inventory for instructions, agents, prompts, skills, MCP servers, and workflow coverage |
 | MCP configuration | `.vscode/mcp.json` | Workspace MCP servers for GitHub, filesystem, and docs-scoped editing |
 
 ### MCP Servers (Workspace)
 
-- `github` — GitHub API operations through `@modelcontextprotocol/server-github`
-- `filesystem` — full workspace filesystem scope through `@modelcontextprotocol/server-filesystem`
+- `github` — GitHub API operations through the official HTTP MCP endpoint at `https://api.githubcopilot.com/mcp`
+- `filesystem` — full workspace filesystem scope through `@modelcontextprotocol/server-filesystem@2026.8.31`
 - `project-docs` — docs-only filesystem scope for `.github/` and `docs/`
+- `memory` — persistent machine-wide agent memory through `@modelcontextprotocol/server-memory@2026.8.31`
+- `sequential-thinking` — structured reasoning through `@modelcontextprotocol/server-sequential-thinking@2026.8.31`
+- `playwright` — headless isolated browser automation through `@playwright/mcp@0.0.81`
+- `context7` — current library documentation through `@upstash/context7-mcp@4.1.1`
 
 When changing AI-facing repo files, keep `.github/standards/ai-tooling-capabilities.md` synchronized with the actual assets and workflow inventory.
 

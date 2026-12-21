@@ -35,7 +35,7 @@ jobs:
 
       # ── Build the PR head ────────────────────────────────────────────────
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
 
       - name: Configure (Engine only)
         run: cmake --preset default-release -DBUILD_CATCH2_TESTS=OFF
@@ -56,8 +56,7 @@ jobs:
             Write-Output "lib_bytes=$sz" >> $env:GITHUB_OUTPUT
             Write-Host "ExplorerLensEngine.lib: $([math]::Round($sz/1KB, 1)) KB"
           } else {
-            Write-Output "lib_bytes=0" >> $env:GITHUB_OUTPUT
-            Write-Warning "ExplorerLensEngine.lib not found"
+            throw "ExplorerLensEngine.lib not found in the head build output"
           }
 
       # ── Build the base (main) for comparison ─────────────────────────────
@@ -85,7 +84,7 @@ jobs:
             $sz = (Get-Item $lib).Length
             Write-Output "lib_bytes=$sz" >> $env:GITHUB_OUTPUT
           } else {
-            Write-Output "lib_bytes=0" >> $env:GITHUB_OUTPUT
+            throw "ExplorerLensEngine.lib not found in the base build output"
           }
 
       # ── Compare and post comment ─────────────────────────────────────────
@@ -103,17 +102,20 @@ jobs:
           $delta = $head - $base
           $pct = if ($base -gt 0) { [math]::Round($delta / $base * 100, 2) } else { 0 }
           $sign = if ($delta -ge 0) { "+" } else { "" }
+          $regressions = @()
 
           $warn = ""
           # Gate 1: block if engine lib grows > 10% vs base
           if ($base -gt 0 -and $pct -gt 10) {
             $warn += "⚠️ **Size regression > 10% — please investigate**`n"
-            Write-Error "Engine lib grew by ${pct}% (> 10% threshold)"
+            $regressions += "Engine lib grew by ${pct}% (> 10% threshold)"
+            Write-Host "::error::$($regressions[-1])"
           }
           # Gate 2: block if engine lib grows > 5 MB absolute vs base
           if ($delta -gt 5MB) {
             $warn += "⚠️ **Size regression > 5 MB — please investigate**`n"
-            Write-Error "Engine lib grew by $delta bytes (> 5 MB threshold)"
+            $regressions += "Engine lib grew by $delta bytes (> 5 MB threshold)"
+            Write-Host "::error::$($regressions[-1])"
           }
 
           $body = @"
@@ -126,17 +128,22 @@ jobs:
           $warn
           "@
 
-          # Post comment on PR
-          $headers = @{
-            Authorization = "Bearer $env:GH_TOKEN"
-            Accept        = "application/vnd.github+json"
+          # Post comment on PR when this is a pull-request run.
+          if ($env:PR_NUMBER) {
+            $headers = @{
+              Authorization = "Bearer $env:GH_TOKEN"
+              Accept        = "application/vnd.github+json"
+            }
+            $body2 = @{ body = $body } | ConvertTo-Json
+            Invoke-RestMethod `
+              -Uri "https://api.github.com/repos/$env:REPO/issues/$env:PR_NUMBER/comments" `
+              -Method Post `
+              -Headers $headers `
+              -Body $body2 `
+              -ContentType "application/json" | Out-Null
           }
-          $body2 = @{ body = $body } | ConvertTo-Json
-          Invoke-RestMethod `
-            -Uri "https://api.github.com/repos/$env:REPO/issues/$env:PR_NUMBER/comments" `
-            -Method Post `
-            -Headers $headers `
-            -Body $body2 `
-            -ContentType "application/json" | Out-Null
 
           Write-Host "Delta: ${sign}$([math]::Round($delta/1KB,1)) KB (${sign}${pct}%)"
+          if ($regressions.Count -gt 0) {
+            throw ($regressions -join '; ')
+          }

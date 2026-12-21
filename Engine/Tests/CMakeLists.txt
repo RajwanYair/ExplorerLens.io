@@ -405,8 +405,6 @@ if(BUILD_CATCH2_TESTS)
 
     if(WIN32)
         target_compile_definitions(EngineCatch2Tests PRIVATE
-            NOMINMAX
-            WIN32_LEAN_AND_MEAN
             _WIN32_WINNT=0x0A00
         )
         target_link_libraries(EngineCatch2Tests PRIVATE shlwapi)

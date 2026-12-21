@@ -1,6 +1,6 @@
 ﻿# MCP Server Evaluation — SQLite + Fetch (§13.1 P2)
 
-> **Status:** Evaluated · Decision: **Adopt both (conditional)**
+> **Status:** Evaluated · Decision: **Do not configure the previously named npm packages**
 > **Updated:** 2026-04-23 · Follows `.vscode/mcp.json` conventions (see
 > `.github/instructions/mcp-servers.instructions.md`)
 
@@ -35,8 +35,8 @@ Expose a SQLite database over MCP so agents can:
 
 | Criterion | Result |
 | ----------- | -------- |
-| Installation | `npx @modelcontextprotocol/server-sqlite <path>` |
-| Read-only mode | Supported via `--readonly` flag — **required for cache DBs** |
+| Installation | The previously named npm package is not published (npm registry returns 404) |
+| Read-only mode | Not verified for a currently maintained package — **required for cache DBs** |
 | Schema exposure | `list_tables`, `describe_table`, `run_query` tools |
 | Write risk | Mutations blocked by `--readonly` flag; safe for production DBs |
 | OWASP risk | Low — parameterised queries; no raw SQL injection surface via MCP |
@@ -45,30 +45,13 @@ Expose a SQLite database over MCP so agents can:
 
 ### Recommendation
 
-**Adopt** — add to `.vscode/mcp.json` with `--readonly` and a path variable pointing to
-the dev-local cache database.  Keep out of CI runners (database doesn't exist in CI).
-
-```jsonc
-// .vscode/mcp.json — proposed addition
-{
-  "servers": {
-    "sqlite-cache": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-sqlite",
-        "--readonly",
-        "${env:LOCALAPPDATA}/ExplorerLens/cache/cache.db"
-      ]
-    }
-  }
-}
-```
+**Deferred** — do not add the unavailable package name to `.vscode/mcp.json`. Keep cache
+database access read-only when a maintained server is selected, and keep it out of CI
+runners (the database does not exist in CI).
 
 > **Prerequisite:** The cache database is only present when ExplorerLens has been run at
-> least once.  The server starts cleanly even when the file does not exist (returns empty
-> table list).
+> least once.  Revisit this prerequisite when a maintained read-only SQLite server is
+> selected.
 
 ---
 
@@ -87,7 +70,7 @@ from the web without leaving the agent context:
 
 | Criterion | Result |
 | ----------- | -------- |
-| Installation | `npx @modelcontextprotocol/server-fetch` |
+| Installation | The previously named npm package is not published (npm registry returns 404) |
 | Allowed domains | Configurable via `--allowed-domains` — **always restrict** |
 | DNS rebinding | Mitigated by domain allowlist |
 | SSRF risk | Mitigated by `--allowed-domains`; never allow `localhost` or `169.254.*` |
@@ -112,26 +95,9 @@ scoop.sh
 
 ### Recommendation
 
-**Adopt** — add to `.vscode/mcp.json` with explicit domain allowlist.  CI runners should
-**not** use this server (use static spec snapshots instead to avoid flakiness).
-
-```jsonc
-// .vscode/mcp.json — proposed addition
-{
-  "servers": {
-    "fetch-specs": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-fetch",
-        "--allowed-domains",
-        "github.com,raw.githubusercontent.com,www.w3.org,jpeg.org,www.ietf.org,aomediacodec.github.io,nokiatech.github.io,learn.microsoft.com,winget.run,scoop.sh"
-      ]
-    }
-  }
-}
-```
+**Deferred** — the built-in `fetch_webpage` tool covers current URL content needs. If a
+maintained structured fetch server is selected later, require an explicit domain allowlist
+and keep it out of CI runners (use static spec snapshots instead to avoid flakiness).
 
 ---
 
@@ -139,10 +105,10 @@ scoop.sh
 
 | Item | Owner | Target |
 | ------ | ------- | -------- |
-| Add `sqlite-cache` server to `.vscode/mcp.json` | Engineering | v39 sprint |
-| Add `fetch-specs` server to `.vscode/mcp.json` | Engineering | v39 sprint |
-| Update `ai-tooling-capabilities.md` MCP server inventory | AI tooling | same sprint |
-| Document both servers in `.github/instructions/mcp-servers.instructions.md` | AI tooling | same sprint |
+| Re-evaluate a maintained SQLite MCP package | Engineering | when cache DB debugging becomes active |
+| Re-evaluate a maintained structured fetch server | Engineering | when format-spec automation needs it |
+| Update `ai-tooling-capabilities.md` MCP server inventory | AI tooling | complete for current servers |
+| Document configured servers in `.github/instructions/mcp-servers.instructions.md` | AI tooling | complete |
 | Create `data/specs/` directory for offline spec snapshots (CI use) | Corpus agent | v39 sprint |
 
 ---

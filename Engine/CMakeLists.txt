@@ -556,6 +556,8 @@ set(ENGINE_HEADERS
 
     # GPU rendering and compute
     GPU/ARM64DecodeBackend.h
+    GPU/DMADirectPreloader.h
+    GPU/NeuralCodecHWAccelerator.h
     GPU/D3D11Renderer.h
     GPU/GDIRenderer.h
     GPU/GPUFallbackChain.h

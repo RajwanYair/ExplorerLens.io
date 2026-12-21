@@ -1,7 +1,7 @@
 ﻿# AI Tooling Capabilities & Integration Matrix
 
-**Last Updated:** 23 April 2026  
-**Version:** v39.9.0 "Betelgeuse" (post S381–S389)  
+**Last Updated:** 22 September 2026
+**Version:** v40.0.1 "Procyon"
 **Scope:** Repository-local AI instructions, prompts, agents, skills, MCP server usage, and workflow automation guidance
 
 ---
@@ -117,7 +117,6 @@ Add a new `.agent.md` file only when all of the following are true:
 | Decoder scaffold | `.github/prompts/decoder-scaffold.prompt.md` | New format decoder scaffolding (7-step playbook) | v38.0 |
 | Fix quality | `.github/prompts/fix-quality.prompt.md` | Quality improvement and remediation workflow | v38.0 |
 | PR description | `.github/prompts/pr-description.prompt.md` | Pull request description generation | v38.0 |
-| Project specification | `.github/prompts/PROJECT_SPEC_PROMPT.md` | Repository and project setup conventions | v38.0 |
 | Release prep | `.github/prompts/release-prep.prompt.md` | Release preparation checklist | v38.0 |
 | Write tests | `.github/prompts/write-tests.prompt.md` | Test generation workflow | v38.0 |
 | CI troubleshooting | `.github/prompts/ci-troubleshooting.prompt.md` | Workflow failure diagnosis with 10 known failure patterns | v38.0 |
@@ -162,19 +161,27 @@ The workspace currently defines MCP servers in `.vscode/mcp.json`.
 
 | Server | Backing Package | Scope | Primary Use | Last Revised |
 | -------- | ------------------ | ------- | ------------- | ------------- |
-| `github` | `@modelcontextprotocol/server-github` | GitHub API via PAT input | Issues, PRs, repo metadata, automation triage | v38.4 |
-| `filesystem` | `@modelcontextprotocol/server-filesystem` | `${workspaceFolder}` | Full workspace file inspection and read/write operations | v38.4 |
-| `project-docs` | `@modelcontextprotocol/server-filesystem` | `${workspaceFolder}\.github`, `${workspaceFolder}\docs` | Documentation-only editing and review | v38.4 |
+| `github` | Official GitHub MCP (HTTP) | `https://api.githubcopilot.com/mcp` via VS Code/GitHub auth | Issues, PRs, repo metadata, automation triage | v40.0.1 |
+| `filesystem` | `@modelcontextprotocol/server-filesystem@2026.8.31` | `${workspaceFolder}` | Full workspace file inspection and read/write operations | v40.0 |
+| `project-docs` | `@modelcontextprotocol/server-filesystem@2026.8.31` | `${workspaceFolder}\.github`, `${workspaceFolder}\docs` | Documentation-only editing and review | v40.0 |
+| `memory` | `@modelcontextprotocol/server-memory@2026.8.31` | `C:\ProgramData\ExplorerLens\MCP\memory.jsonl` | Persistent cross-workspace agent memory | v40.0 |
+| `sequential-thinking` | `@modelcontextprotocol/server-sequential-thinking@2026.8.31` | Machine-wide shim | Structured reasoning and hypothesis revision | v40.0 |
+| `playwright` | `@playwright/mcp@0.0.81` | Headless, isolated browser session | Browser automation and rendered-page checks | v40.0.1 |
+| `context7` | `@upstash/context7-mcp@4.1.1` | Machine-wide shim; optional API key | Current third-party library documentation | v40.0.1 |
 
-**Required PAT scopes:** `repo`, `workflow`, `read:packages`, `write:packages`, `actions:read`.
-See `.github/instructions/mcp-servers.instructions.md` for the full PAT scope table and verification script.
+**Required credentials:** the official GitHub server uses the authenticated VS Code/GitHub
+Copilot session; no PAT is stored in this workspace. Context7 works without a key at basic
+limits; an API key is optional for higher rate limits and private repositories. Playwright
+uses an isolated headless profile in this workspace, so it does not require a manual browser
+login.
 
 ### MCP Guidance
 
 1. Keep MCP scope minimal and explicit.
 2. Use a docs-scoped filesystem server when you want to hard-bound documentation edits.
-3. Document new servers here whenever `.vscode/mcp.json` changes.
-4. If a server depends on secrets, document the input contract and secret name, but never commit tokens.
+3. Invoke exact machine-wide package shims rather than mutable `npx` or `@latest` entries.
+4. Document new servers here whenever `.vscode/mcp.json` changes.
+5. If a server depends on secrets, document the input contract and secret name, but never commit tokens.
 
 ---
 
@@ -194,6 +201,20 @@ See `.github/instructions/mcp-servers.instructions.md` for the full PAT scope ta
 | Coverage | `.github/workflows/coverage.yml` | Coverage collection and reporting |
 | Docs validation | `.github/workflows/docs-validation.yml` | mkdocs strict build + SVG well-formedness validation |
 
+### Extended Validation Workflows
+
+| Workflow | File | Purpose |
+| -------- | ---- | ------- |
+| ASAN nightly | `.github/workflows/asan-nightly.yml` | AddressSanitizer validation |
+| Corpus validation | `.github/workflows/corpus-validation.yml` | Corpus and decoder validation |
+| Fuzz CI | `.github/workflows/fuzz-ci.yml` | Manual libFuzzer validation |
+| Nightly build | `.github/workflows/nightly.yml` | Scheduled build, tests, and corpus checks |
+| OSS-Fuzz nightly | `.github/workflows/oss-fuzz-nightly.yml` | Scheduled decoder fuzz validation |
+| Performance gate | `.github/workflows/performance-regression-gate.yml` | Benchmark regression detection |
+| Sanitizer CI | `.github/workflows/sanitizer-ci.yml` | Manual ASAN and UBSAN validation |
+| Screenshot regression | `.github/workflows/screenshot-regression.yml` | Visual regression validation |
+| SSIM validation | `.github/workflows/ssim-validation.yml` | Thumbnail quality gate |
+
 ### Release and Distribution Workflows
 
 | Workflow | File | Purpose |
@@ -201,6 +222,7 @@ See `.github/instructions/mcp-servers.instructions.md` for the full PAT scope ta
 | Release packaging | `.github/workflows/release.yml` | Build artifacts, package release assets, create draft release |
 | Package publishing | `.github/workflows/publish-packages.yml` | Publish NuGet, npm, and container packages (Maven/RubyGems removed — R5) |
 | Release drafting | `.github/workflows/release-drafter.yml` | Maintains release draft notes |
+| SBOM attestation | `.github/workflows/sbom-attestation.yml` | Generates SBOM and provenance attestations |
 
 ### Phase 4 Stub Workflows (gated — not yet active on push/PR)
 
@@ -214,10 +236,7 @@ See `.github/instructions/mcp-servers.instructions.md` for the full PAT scope ta
 | Workflow | File | Purpose |
 | --------- | ------ | --------- |
 | Binary size gate | `.github/workflows/binary-size.yml` | Size regression protection |
-| Catch2 tests | `.github/workflows/catch2-tests.yml` | Catch2-specific validation surface |
-| Corpus validation | `.github/workflows/corpus-validation.yml` | Test corpus/data validation |
-| Performance gate | `.github/workflows/performance-regression-gate.yml` | Performance regression detection |
-| Screenshot regression | `.github/workflows/screenshot-regression.yml` | Visual regression validation |
+| Dependency review | `.github/workflows/dependency-review.yml` | PR dependency, CVE, and license review |
 
 ### Repository Operations
 
@@ -228,7 +247,7 @@ See `.github/instructions/mcp-servers.instructions.md` for the full PAT scope ta
 | Notify failure | `.github/workflows/notify-failure.yml` | Failure notification routing |
 | Pages | `.github/workflows/pages.yml` | Documentation/site publishing |
 | Stale | `.github/workflows/stale.yml` | Issue/PR stale lifecycle management |
-| Pin actions | `.github/workflows/pin-actions.yml` | SHA-pin all workflow action references (supply chain, D40); creates PR via `peter-evans/create-pull-request` |
+| Pin actions | `.github/workflows/pin-actions.yml` | SHA-pin third-party workflow action references (supply chain, D40); creates PR via `peter-evans/create-pull-request` |
 | Devcontainer test | `.github/workflows/devcontainer-test.yml` | Clone-to-build gate for `.devcontainer/**`; runs `post-create-validate.ps1` (§11.2, S178) |
 
 ### Workflow Authoring Rules
@@ -238,17 +257,17 @@ See `.github/instructions/mcp-servers.instructions.md` for the full PAT scope ta
 3. Workflow guidance belongs in `.github/instructions/cicd.instructions.md`; workflow inventory belongs here.
 4. When adding a workflow, add both the YAML and a one-line purpose entry in this file.
 
-### Workflow Compliance Status (Audited v39.9.0 — post S381)
+### Workflow Compliance Status (Audited 22 September 2026)
 
 | Check | Status |
 | ------- | -------- |
-| All actions at v4+ (or latest stable) | 26/26 ✅ |
-| `permissions:` block present | 26/26 ✅ |
-| `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` | 26/26 ✅ |
-| `concurrency:` block present | 21/26 (5 exempt — see below) |
-| `workflow_dispatch` trigger | 23/26 (3 exempt — see below) |
+| Workflow files audited | 31/31 ✅ |
+| `permissions:` block present | 31/31 ✅ |
+| `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` at workflow scope | 31/31 ✅ |
+| `concurrency:` block present | 26/31 (5 intentional exemptions — see below) |
+| `workflow_dispatch` trigger | 28/31 (3 intentional exemptions — see below) |
 
-**Concurrency exemptions:** `notify-failure.yml` (workflow_run), `release.yml` (tag-push), `reusable-build.yml` (callable), `stale.yml` (scheduled), `sync-labels.yml` (utility).
+**Concurrency exemptions:** `notify-failure.yml` (workflow_run), `release.yml` (non-cancellable release), `reusable-build.yml` (callable), `stale.yml` (scheduled utility), `sync-labels.yml` (idempotent utility).
 
 **workflow_dispatch exemptions:** `notify-failure.yml` (auto-trigger only), `reusable-build.yml` (callable only), `stale.yml` (scheduled only).
 

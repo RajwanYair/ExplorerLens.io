@@ -226,7 +226,7 @@ TEST_CASE("Decoder routing with generated inputs", "[decoder]") {
 2. **Use `SECTION` for related scenarios** that share setup — avoids test body duplication.
 3. **Use `GENERATE`** for parameterized inputs — cleaner than manual loops.
 4. **Never mix Catch2 and custom TEST() macros** in the same file — use separate targets.
-5. **CI workflow:** `catch2-tests.yml` runs the Catch2 target independently from `EngineTests`.
+5. **CI workflow:** `ci-matrix.yml` runs the canonical Engine test surface; corpus-specific checks run in `corpus-validation.yml`.
 6. **Link against `Catch2::Catch2WithMain`** — do not write your own `main()` in Catch2 tests.
 
 ### When to Use Catch2 vs Custom Framework

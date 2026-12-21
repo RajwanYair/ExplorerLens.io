@@ -99,7 +99,7 @@ Add detail to the entry after the version bump.
 | `architecture-dataflow.svg` | Thumbnail generation data flow |
 | `architecture-build.svg` | CMake + MSBuild + MSI packaging pipeline |
 | `decode-pipeline.svg` | File → detect → route → decode → transform → thumbnail |
-| `ci-cd-pipeline.svg` | 22 workflows mapped end-to-end |
+| `ci-cd-pipeline.svg` | 31 workflows, with core surfaces mapped end-to-end |
 | `test-architecture.svg` | Corpus → Catch2 → CI → coverage → benchmark |
 | `release-flow.svg` | Bump-Version → tag → GitHub Release → registries |
 | `format-matrix.svg` | 200+ extensions × decoder family grid |

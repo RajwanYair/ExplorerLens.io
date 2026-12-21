@@ -78,8 +78,8 @@ jobs:
               '## How to Debug',
               '',
               '1. **Click the run link above** → expand the red step → read the error',
-              2. **Quick environment check**:<br>
-              `   Check build-logs/ in a local build run`
+              '2. **Quick environment check**:<br>',
+              '   Check `build-logs/` in a local build run',
               '3. **Full repro build** (slow, ~15 min): run `.\build-scripts\Build-MSVC.ps1 -Clean -Test` locally<br>',
               '4. **External lib cache stale?** → Actions → Caches → delete `external-libs-*` → re-run',
               '5. **Linker error** `LNK1127`? → Lib was built with a different MSVC toolset.',
@@ -148,8 +148,8 @@ jobs:
             });
 
             // When the Release workflow succeeds, close ALL open "CI failure: Release"
-            // issues regardless of version tag — they all share the same root cause
-            // (EngineTests compilation blocking the build job) and are resolved together.
+            // issues regardless of version tag — they all share the same release-gate
+            // failure class and are resolved together.
             const matching = issues.filter(i => {
               if (workflow === 'Release') {
                 return i.title.startsWith('CI failure: Release on');
@@ -162,7 +162,7 @@ jobs:
                 owner: context.repo.owner,
                 repo:  context.repo.repo,
                 issue_number: issue.number,
-                body: `### ✅ Resolved — ${workflow} passed at \`${sha}\`\n\n[Passing run](${runUrl})\n\n**Root cause fixed:** The release workflow was building all CMake targets (including \`EngineTests\`) in a single blocking step. When \`EngineTests.cpp\` had compilation errors, the entire job failed before \`LENSShell.dll\` could be built or packaged.\n\n**Fix applied (release.yml):**\n- \`ExplorerLensEngine\` is now built as a dedicated required step\n- \`EngineTests\` compiles in a separate \`continue-on-error: true\` step\n- A \`Verify LENSShell.dll exists\` gate catches missing production artifacts before packaging\n- Test failures emit warnings but never block release publication\n\nAuto-closed by notify-failure.yml.`,
+                body: `### ✅ Resolved — ${workflow} passed at \`${sha}\`\n\n[Passing run](${runUrl})\n\n**Root cause fixed:** The release workflow now validates production builds, tests, installers, checksums, and required release assets as blocking gates. Missing artifacts and failed verification can no longer produce a false-green release.\n\n**Fix applied (release.yml):**\n- \`ExplorerLensEngine\`, \`EngineTests\`, Shell/Manager binaries, and MSI creation are required\n- ZIP contents, checksums, SBOM, verification report, and release asset names are validated\n- Post-release verification exits nonzero on missing or inconsistent artifacts\n\nAuto-closed by notify-failure.yml.`,
               });
               await github.rest.issues.update({
                 owner: context.repo.owner,

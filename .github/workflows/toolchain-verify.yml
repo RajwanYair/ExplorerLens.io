@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup MSVC (latest available)
-        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         # No toolset pin — use whatever VS ships on the runner.
         # Local builds discover an installed v145 patch via Build-MSVC.ps1.
 

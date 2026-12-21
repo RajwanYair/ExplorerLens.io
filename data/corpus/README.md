@@ -21,13 +21,13 @@ data/corpus/
 
 ```powershell
 # Generate synthetic test files for all formats
-.\tools\Generate-Corpus.ps1
+.\build-scripts\corpus\Generate-Corpus.ps1
 
 # Validate decoders against corpus (requires built EngineTests.exe)
 .\tools\Validate-Corpus.ps1
 
 # Optional: download free-licensed real-world samples
-.\tools\Generate-Corpus.ps1 -DownloadSamples
+.\build-scripts\corpus\Generate-Corpus.ps1 -DownloadSamples
 ```
 
 ## File Size Policy

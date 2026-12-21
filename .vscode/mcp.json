@@ -1,45 +1,72 @@
 {
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "github-token",
-      "description": "GitHub Personal Access Token for MCP server",
-      "password": true
-    }
-  ],
   "servers": {
     "github": {
-      "command": "${env:ProgramFiles}\\nodejs\\npx.cmd",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-github"
-      ],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "${input:github-token}",
-        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}"
-      }
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp",
+      "description": "Official GitHub MCP for pull requests, issues, Actions workflows, and code search."
     },
     "filesystem": {
-      "command": "${env:ProgramFiles}\\nodejs\\npx.cmd",
+      "type": "stdio",
+      "command": "${env:ProgramData}\\npm\\mcp-server-filesystem.cmd",
       "args": [
-        "-y",
-        "@modelcontextprotocol/server-filesystem",
         "${workspaceFolder}"
       ],
       "env": {
-        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}"
+        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMDATA}\\npm;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}",
+        "npm_config_cache": "${env:PROGRAMDATA}\\npm-cache"
       }
     },
     "project-docs": {
-      "command": "${env:ProgramFiles}\\nodejs\\npx.cmd",
+      "type": "stdio",
+      "command": "${env:ProgramData}\\npm\\mcp-server-filesystem.cmd",
       "args": [
-        "-y",
-        "@modelcontextprotocol/server-filesystem",
         "${workspaceFolder}\\.github",
         "${workspaceFolder}\\docs"
       ],
       "env": {
-        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}"
+        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMDATA}\\npm;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}",
+        "npm_config_cache": "${env:PROGRAMDATA}\\npm-cache"
+      }
+    },
+    "memory": {
+      "type": "stdio",
+      "command": "${env:ProgramData}\\npm\\mcp-server-memory.cmd",
+      "args": [],
+      "env": {
+        "MEMORY_FILE_PATH": "${env:PROGRAMDATA}\\ExplorerLens\\MCP\\memory.jsonl",
+        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMDATA}\\npm;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}",
+        "npm_config_cache": "${env:PROGRAMDATA}\\npm-cache"
+      }
+    },
+    "sequential-thinking": {
+      "type": "stdio",
+      "command": "${env:ProgramData}\\npm\\mcp-server-sequential-thinking.cmd",
+      "args": [],
+      "env": {
+        "DISABLE_THOUGHT_LOGGING": "true",
+        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMDATA}\\npm;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}",
+        "npm_config_cache": "${env:PROGRAMDATA}\\npm-cache"
+      }
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "${env:ProgramData}\\npm\\playwright-mcp.cmd",
+      "args": [
+        "--headless",
+        "--isolated"
+      ],
+      "env": {
+        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMDATA}\\npm;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}",
+        "npm_config_cache": "${env:PROGRAMDATA}\\npm-cache"
+      }
+    },
+    "context7": {
+      "type": "stdio",
+      "command": "${env:ProgramData}\\npm\\context7-mcp.cmd",
+      "args": [],
+      "env": {
+        "PATH": "${env:PROGRAMFILES}\\nodejs;${env:PROGRAMDATA}\\npm;${env:PROGRAMFILES}\\Git\\cmd;${env:PROGRAMDATA}\\scoop\\shims;${env:PATH}",
+        "npm_config_cache": "${env:PROGRAMDATA}\\npm-cache"
       }
     }
   }

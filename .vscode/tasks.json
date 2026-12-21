@@ -499,6 +499,37 @@
 				"clear": true,
 				"showReuseMessage": false
 			}
+		},
+		{
+			"label": "Setup VS Code Copilot Integration",
+			"type": "shell",
+			"command": "pwsh",
+			"args": [
+				"-NoProfile",
+				"-NoLogo",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"${workspaceFolder}/build-scripts/Setup-VSCode-Copilot-Integration.ps1"
+			],
+			"group": "none",
+			"problemMatcher": []
+		},
+		{
+			"label": "Validate VS Code Copilot Integration",
+			"type": "shell",
+			"command": "pwsh",
+			"args": [
+				"-NoProfile",
+				"-NoLogo",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"${workspaceFolder}/build-scripts/Setup-VSCode-Copilot-Integration.ps1",
+				"-ValidateOnly"
+			],
+			"group": "none",
+			"problemMatcher": []
 		}
 	]
 }

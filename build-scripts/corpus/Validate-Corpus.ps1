@@ -19,8 +19,8 @@
     Path to EngineTests.exe. If not provided, the script searches build\.
 
 .EXAMPLE
-    .\tools\Validate-Corpus.ps1 -Verbose
-    .\tools\Validate-Corpus.ps1 -UpdateBadges
+    .\build-scripts\corpus\Validate-Corpus.ps1 -Verbose
+    .\build-scripts\corpus\Validate-Corpus.ps1 -UpdateBadges
 
 #>
 [CmdletBinding()]
@@ -35,6 +35,20 @@ $ErrorActionPreference = "Stop"
 $root      = Split-Path -Parent $PSScriptRoot
 $corpusDir = Join-Path $root "data\corpus"
 $manifest  = Get-Content (Join-Path $corpusDir "MANIFEST.json") -Raw | ConvertFrom-Json
+$entries   = @(
+    foreach ($category in $manifest.categories.PSObject.Properties) {
+        foreach ($entry in $category.Value.formats) {
+            [PSCustomObject]@{
+                path = "$($category.Value.path)$($entry.test_file)"
+                name = $entry.name
+                mime = if ($entry.PSObject.Properties['mime']) { $entry.mime } else { "" }
+            }
+        }
+    }
+)
+if ($entries.Count -eq 0) {
+    throw "MANIFEST.json contains no category format entries"
+}
 
 # ---------------------------------------------------------------------------
 # Known magic byte signatures
@@ -78,26 +92,33 @@ $failed   = 0
 $skipped  = 0
 $results  = @()
 
-foreach ($entry in $manifest.entries) {
+foreach ($entry in $entries) {
     $relPath = $entry.path -replace '/', '\'
     $absPath = Join-Path $corpusDir $relPath
 
     if (-not (Test-Path $absPath)) {
-        Write-Warning "MISSING  : $($entry.path)"
-        $results += [PSCustomObject]@{ Path=$entry.path; Status="MISSING"; Notes="File absent" }
-        $failed++
+        if (Test-Path "$absPath.placeholder") {
+            Write-Verbose "STUB     : $($entry.path) (placeholder — real file not available)"
+            $results += [PSCustomObject]@{ Path=$entry.path; Status="STUB"; Notes="Placeholder only" }
+            $skipped++
+        } else {
+            Write-Warning "MISSING  : $($entry.path)"
+            $results += [PSCustomObject]@{ Path=$entry.path; Status="MISSING"; Notes="File absent" }
+            $failed++
+        }
         continue
     }
 
     $item = Get-Item $absPath
     if ($item.Length -lt 4) {
-        Write-Verbose "STUB     : $($entry.path) ($($item.Length) bytes — placeholder)"
-        $results += [PSCustomObject]@{ Path=$entry.path; Status="STUB"; Notes="Placeholder only" }
-        $skipped++
+        Write-Warning "BAD_SIZE : $($entry.path) ($($item.Length) bytes)"
+        $results += [PSCustomObject]@{ Path=$entry.path; Status="BAD_SIZE"; Notes="File is empty or truncated" }
+        $failed++
         continue
     }
 
-    $bytes = [System.IO.File]::ReadAllBytes($absPath)[0..15]
+    $fileBytes = [System.IO.File]::ReadAllBytes($absPath)
+    $bytes = $fileBytes[0..([Math]::Min(15, $fileBytes.Length - 1))]
     $mime  = if ($entry.PSObject.Properties['mime']) { $entry.mime } else { "" }
 
     $magicOk = $true
@@ -133,7 +154,7 @@ Write-Host "━━━━━━━━━━━━━━━━━━━━━━�
 if ($failed -gt 0) {
     Write-Host ""
     Write-Host "Failed entries:" -ForegroundColor Red
-    $results | Where-Object { $_.Status -in "MISSING","BAD_MAGIC" } |
+    $results | Where-Object { $_.Status -in "MISSING","BAD_SIZE","BAD_MAGIC" } |
         Format-Table Path, Status, Notes -AutoSize
     exit 1
 }

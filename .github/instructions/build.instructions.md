@@ -120,9 +120,8 @@ ExplorerLens has 500+ headers; full rebuilds take 3–5 minutes even on fast mac
 ### Local Setup
 
 ```powershell
-# Install sccache machine-wide using the approved package source.
-# Do not install it into a user profile or the workspace.
-winget install --id Mozilla.sccache --exact --scope machine
+# Install the open-source sccache package machine-wide with Scoop.
+scoop install sccache --global
 
 # Set environment variables machine-wide (run elevated if persistent caching is desired)
 [Environment]::SetEnvironmentVariable('CMAKE_C_COMPILER_LAUNCHER',   'sccache', 'Machine')

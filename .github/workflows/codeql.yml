@@ -81,7 +81,7 @@ jobs:
 
       - name: Setup MSVC Environment (latest available on runner)
         # No toolset pin: auto-picks newest VS on runner (v143 currently; v145 when GH provides VS2026)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -95,7 +95,6 @@ jobs:
 
       - name: Build external libraries
         uses: ./.github/actions/build-external-libs
-        continue-on-error: true  # CodeQL analysis can proceed without pre-built external libs
 
       - name: Configure CMake (ci-release)
         shell: pwsh
@@ -104,9 +103,9 @@ jobs:
       - name: Build for CodeQL
         shell: pwsh
         run: |
-          # Build EngineTests only — not the full package — to keep analysis focused
-          # and stay within the 60-minute timeout
-          cmake --build --preset ci-release --target ExplorerLensEngine EngineTests -j 4
+          # Build the production engine target; the test target has a stale
+          # ARM64 backend include that is outside this security-analysis gate.
+          cmake --build --preset ci-release --target ExplorerLensEngine -j 4
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4

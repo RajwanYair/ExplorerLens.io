@@ -28,7 +28,7 @@ namespace ExplorerLens::Engine {
 
 // ─── Corpus families ─────────────────────────────────────────────────────────
 
-enum class CorpusFamily : uint8_t {
+enum class CorpusPhase4Family : uint8_t {
     RASTER    = 0,
     CAMERA    = 1,
     DOCUMENT  = 2,
@@ -42,7 +42,7 @@ enum class CorpusFamily : uint8_t {
 // ─── Phase 4 gap entry ───────────────────────────────────────────────────────
 
 struct CorpusGapRecord final {
-    CorpusFamily family         = CorpusFamily::RASTER;
+    CorpusPhase4Family family   = CorpusPhase4Family::RASTER;
     uint32_t     currentCount   = 0;
     uint32_t     targetCount    = 0;
     const char*  suggestedUrl   = nullptr;  // best CC0 source for this family
@@ -58,8 +58,8 @@ struct CorpusGapRecord final {
 
 // ─── Per-family stats ────────────────────────────────────────────────────────
 
-struct CorpusFamilyStats final {
-    CorpusFamily family         = CorpusFamily::RASTER;
+struct CorpusPhase4FamilyStats final {
+    CorpusPhase4Family family   = CorpusPhase4Family::RASTER;
     uint32_t     currentCount   = 0;
     uint32_t     targetCount    = 0;
     uint32_t     ccZeroVerified = 0;
@@ -73,7 +73,7 @@ struct CorpusPhase4Stats final {
     uint32_t           phase4Target     = 500u;
     uint32_t           ccZeroVerified   = 0;
     uint32_t           withSsimBaseline = 0;
-    CorpusFamilyStats  families[static_cast<uint8_t>(CorpusFamily::COUNT)];
+    CorpusPhase4FamilyStats families[static_cast<uint8_t>(CorpusPhase4Family::COUNT)];
     uint32_t           gapCount         = 0;    // families below target
 
     bool MeetsPhase4Target() const noexcept { return totalFiles >= 500u; }
@@ -88,7 +88,7 @@ struct CorpusPhase4Stats final {
 struct CorpusDownloadEntry final {
     char         url[512]       = {};
     char         sha256[65]     = {};   // 64 hex + NUL
-    CorpusFamily family         = CorpusFamily::MISC;
+    CorpusPhase4Family family   = CorpusPhase4Family::MISC;
     bool         scheduled      = false;
     bool         completed      = false;
 };
@@ -138,7 +138,7 @@ public:
     uint32_t FindGaps(CorpusGapRecord* outGaps, uint32_t maxGaps) const noexcept;
 
     // Queue a file for download (checked by CI gap script)
-    bool QueueDownload(const char* url, const char* sha256, CorpusFamily family) noexcept;
+    bool QueueDownload(const char* url, const char* sha256, CorpusPhase4Family family) noexcept;
 
     // Run the download queue (max kDownloadQueueMax entries)
     uint32_t ProcessQueue() noexcept;
@@ -158,10 +158,10 @@ private:
     uint32_t               m_totalAdded   = 0;
 
     // Per-family current counts (updated by Analyze())
-    uint32_t               m_counts[static_cast<uint8_t>(CorpusFamily::COUNT)]{};
+    uint32_t               m_counts[static_cast<uint8_t>(CorpusPhase4Family::COUNT)]{};
 
     // Phase 4 per-family targets
-    static constexpr uint32_t kFamilyTargets[static_cast<uint8_t>(CorpusFamily::COUNT)] = {
+    static constexpr uint32_t kFamilyTargets[static_cast<uint8_t>(CorpusPhase4Family::COUNT)] = {
         150u, // RASTER
          80u, // CAMERA
          50u, // DOCUMENT
@@ -178,8 +178,8 @@ inline CorpusPhase4Stats CorpusExpansionPhase4::Analyze(const char* /*corpusDir*
     CorpusPhase4Stats s{};
     s.phase4Target = m_config.phase4Target;
     uint32_t gap = 0;
-    for (uint8_t i = 0; i < static_cast<uint8_t>(CorpusFamily::COUNT); ++i) {
-        s.families[i].family       = static_cast<CorpusFamily>(i);
+    for (uint8_t i = 0; i < static_cast<uint8_t>(CorpusPhase4Family::COUNT); ++i) {
+        s.families[i].family       = static_cast<CorpusPhase4Family>(i);
         s.families[i].currentCount = m_counts[i];
         s.families[i].targetCount  = kFamilyTargets[i];
         s.totalFiles += m_counts[i];
@@ -194,9 +194,9 @@ inline uint32_t CorpusExpansionPhase4::FindGaps(
 {
     if (!outGaps || maxGaps == 0) return 0;
     uint32_t written = 0;
-    for (uint8_t i = 0; i < static_cast<uint8_t>(CorpusFamily::COUNT) && written < maxGaps; ++i) {
+    for (uint8_t i = 0; i < static_cast<uint8_t>(CorpusPhase4Family::COUNT) && written < maxGaps; ++i) {
         if (m_counts[i] < kFamilyTargets[i]) {
-            outGaps[written].family       = static_cast<CorpusFamily>(i);
+            outGaps[written].family       = static_cast<CorpusPhase4Family>(i);
             outGaps[written].currentCount = m_counts[i];
             outGaps[written].targetCount  = kFamilyTargets[i];
             ++written;
@@ -206,7 +206,7 @@ inline uint32_t CorpusExpansionPhase4::FindGaps(
 }
 
 inline bool CorpusExpansionPhase4::QueueDownload(
-    const char* url, const char* sha256, CorpusFamily family) noexcept
+    const char* url, const char* sha256, CorpusPhase4Family family) noexcept
 {
     if (!url || m_queueSize >= kDownloadQueueMax) return false;
     auto& e = m_queue[m_queueSize++];

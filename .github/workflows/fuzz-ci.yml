@@ -91,10 +91,9 @@ jobs:
           fetch-depth: 1
 
       - name: Setup MSVC (v145)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
-          toolset: 14.5
 
       - name: Configure with fuzzing enabled
         shell: pwsh
@@ -164,28 +163,23 @@ jobs:
       - name: Download corpus seed files
         shell: pwsh
         run: |
-          # Use the data/corpus/ directory as seed corpus for coverage-guided fuzzing
-          $format = "${{ matrix.target }}" -replace 'Fuzz(\w+)Decoder', '$1' | ForEach-Object { $_.ToLower() }
-          $seedDir = "data/corpus/images/$format"
-          if (Test-Path $seedDir) {
-            Write-Host "Using corpus seed: $seedDir"
-          } else {
-            Write-Host "No corpus seed found for $format — fuzzer will start from empty corpus"
-            New-Item -ItemType Directory -Path "fuzz-seed" -Force | Out-Null
+          $seedDir = "fuzz-seed"
+          New-Item -ItemType Directory -Path $seedDir -Force | Out-Null
+          $seeds = Get-ChildItem "data\corpus" -Recurse -File |
+            Where-Object { $_.Name -notlike '*.placeholder' }
+          if ($seeds.Count -eq 0) {
+            throw "No real corpus seed files are available for ${{ matrix.target }}"
           }
+          $seeds | Copy-Item -Destination $seedDir -Force
+          Write-Host "Using $($seeds.Count) corpus seed file(s) for ${{ matrix.target }}"
 
       - name: Run libFuzzer (${{ env.FUZZ_DURATION }}s)
         shell: pwsh
         run: |
           $target = "build/bin/${{ matrix.target }}.exe"
-          $seed = if (Test-Path "data/corpus/images/${{ matrix.target -replace 'Fuzz(\w+)Decoder','$1' | ToLower() }}") {
-            "data/corpus/images/${{ matrix.target -replace 'Fuzz(\w+)Decoder','$1' | ToLower() }}"
-          } else { "" }
-          & $target -max_total_time=${{ env.FUZZ_DURATION }} -artifact_prefix="fuzz-artifacts/" $seed
-        continue-on-error: true   # Collect artifacts even on crash
+          & $target -max_total_time=${{ env.FUZZ_DURATION }} -artifact_prefix="fuzz-artifacts/" fuzz-seed
 
       - name: Upload crash artifacts
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fuzz-crashes-${{ matrix.target }}-${{ github.sha }}
@@ -215,4 +209,8 @@ jobs:
             echo "| Run fuzz targets | ${{ needs.fuzz-run.result }} |" >> "$GITHUB_STEP_SUMMARY"
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "Crash artifacts are stored as workflow artifacts for 30 days." >> "$GITHUB_STEP_SUMMARY"
+            if [[ "${{ needs.build-fuzz.result }}" != "success" || "${{ needs.fuzz-run.result }}" != "success" ]]; then
+              echo "❌ Enabled fuzzing did not complete successfully." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
           fi

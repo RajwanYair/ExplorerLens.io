@@ -182,6 +182,17 @@ $solutionFile = Join-Path $rootDir "LENSShell.sln"
 
 if (Test-Path $solutionFile) {
     try {
+        $vswherePath = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vsRoot = & $vswherePath -latest -products '*' -version '[18.0,19.0)' `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+        $atlToolset = Get-ChildItem -LiteralPath (Join-Path $vsRoot 'VC\Tools\MSVC') -Directory -ErrorAction SilentlyContinue |
+            Where-Object Name -Match '^14\.5\d\.' |
+            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'atlmfc\include\atlbase.h') -PathType Leaf } |
+            Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+        if (-not $atlToolset) {
+            throw 'No ATL-capable MSVC v145 toolset was found for the Shell and Manager solution.'
+        }
+
         $msbuildPath = Find-MSBuildPath
 
         if (-not $msbuildPath) {
@@ -189,6 +200,7 @@ if (Test-Path $solutionFile) {
         }
 
         Write-Host "Using MSBuild: $msbuildPath" -ForegroundColor Cyan
+        Write-Host "Using MSVC v145 toolset with ATL: $($atlToolset.Name)" -ForegroundColor Cyan
         Write-Host "Building solution: $solutionFile" -ForegroundColor Cyan
         Write-Host ""
 
@@ -196,6 +208,7 @@ if (Test-Path $solutionFile) {
 
         & $msbuildPath `
             $solutionFile `
+            "/p:VCToolsVersion=$($atlToolset.Name)" `
             /p:Configuration=$Configuration `
             /p:Platform=x64 `
             /t:$target `

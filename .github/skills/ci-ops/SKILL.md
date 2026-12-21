@@ -12,7 +12,7 @@ for operational (non-feature) changes.
 ## When to Use This Skill
 
 - A GitHub Actions workflow is failing and needs diagnosis
-- Auditing action versions across all 21 workflows
+- Auditing action versions across all 31 workflows
 - Adding or tightening `permissions:` blocks
 - Migrating Node.js runtime (e.g., 20 → 24)
 - Creating or modifying reusable/callable workflows
@@ -38,7 +38,7 @@ for operational (non-feature) changes.
    | `Resource not accessible by integration` | Missing `permissions:` | Add explicit permission block |
    | `The process cannot access the file` | Windows file locking | Add retry or use `shell: pwsh` with `-ErrorAction` |
    | `fatal: unsafe repository` | Git safe.directory not set | Add `GIT_CONFIG` env vars |
-   | `CMake Error: could not find compiler` | vcvars not sourced | Use `ilammy/msvc-dev-cmd@v1` step before cmake |
+  | `CMake Error: could not find compiler` | vcvars not sourced | Use the pinned `ilammy/msvc-dev-cmd` step before cmake |
    | `Error: Timeout` | Job exceeds 6h limit | Add `timeout-minutes:` or split into smaller jobs |
    | `disk space` or `no space left on device` | Runner disk full | Add cleanup step or use larger runner |
    | `Rate limit exceeded` | GitHub API rate limit | Add exponential backoff or cache API responses |
@@ -64,15 +64,13 @@ for operational (non-feature) changes.
    ```
 
 2. **Check for outdated versions**
-   - `actions/checkout` → should be `@v4`
-   - `actions/upload-artifact` / `download-artifact` → should be `@v4`
-   - `actions/cache` → should be `@v4`
-   - `actions/setup-node` → should be `@v4`
-   - `actions/setup-python` → should be `@v5`
-   - `ilammy/msvc-dev-cmd` → should be `@v1` (auto-latest)
-   - `release-drafter/release-drafter` → should be `@v6`
+    - First-party `actions/*` and `github/*` refs → use the current approved semver tag
+    - Third-party refs → require a 40-character commit SHA plus a version comment
+    - `ilammy/msvc-dev-cmd` → should use its approved SHA with a `v1.13.0` comment
+    - `release-drafter/release-drafter` → should use its approved SHA with a `v6.4.0` comment
 
-3. **Upgrade pattern** — replace tag with latest stable:
+3. **Upgrade pattern** — verify the release page, then update the first-party tag or
+  resolve the third-party tag to an immutable SHA:
    ```yaml
    # Before
    - uses: actions/checkout@v3
@@ -80,9 +78,9 @@ for operational (non-feature) changes.
    - uses: actions/checkout@v4
    ```
 
-4. **SHA pinning** (supply-chain security) — for critical workflows:
+4. **SHA pinning** (supply-chain security) — for every third-party action:
    ```yaml
-   - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+  - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
    ```
 
 ---
@@ -190,7 +188,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
       - name: Build
         run: cmake --preset ${{ inputs.cmake-preset }} && cmake --build build --config Release
         shell: pwsh
@@ -212,17 +210,16 @@ jobs:
 
 ---
 
-## Workflow Inventory (21 Workflows)
+## Workflow Inventory (31 Workflows)
 
 | Category | Workflows |
 | ---------- | ----------- |
-| **Build** | `build.yml`, `ci-matrix.yml`, `toolchain-verify.yml` |
-| **Quality** | `code-quality.yml`, `codeql.yml`, `coverage.yml` |
-| **Testing** | `catch2-tests.yml`, `corpus-validation.yml`, `performance-regression-gate.yml`, `screenshot-regression.yml` |
-| **Release** | `release.yml`, `release-drafter.yml`, `publish-packages.yml` |
-| **PR** | `pr-checks.yml`, `binary-size.yml`, `auto-label.yml` |
+| **Build** | `build.yml`, `ci-matrix.yml`, `reusable-build.yml`, `toolchain-verify.yml` |
+| **Quality** | `binary-size.yml`, `code-quality.yml`, `codeql.yml`, `coverage.yml`, `dependency-review.yml`, `pr-checks.yml` |
+| **Testing** | `asan-nightly.yml`, `corpus-validation.yml`, `fuzz-ci.yml`, `nightly.yml`, `oss-fuzz-nightly.yml`, `performance-regression-gate.yml`, `sanitizer-ci.yml`, `screenshot-regression.yml`, `ssim-validation.yml` |
+| **Release** | `publish-packages.yml`, `release-drafter.yml`, `release.yml`, `sbom-attestation.yml` |
 | **Docs** | `docs-validation.yml`, `pages.yml` |
-| **Ops** | `notify-failure.yml`, `stale.yml`, `sync-labels.yml` |
+| **Ops** | `auto-label.yml`, `devcontainer-test.yml`, `notify-failure.yml`, `pin-actions.yml`, `stale.yml`, `sync-labels.yml` |
 
 ---
 
@@ -235,6 +232,6 @@ After any workflow change:
 - [ ] `workflow_dispatch:` present for manual re-runs
 - [ ] `timeout-minutes:` set on long-running jobs
 - [ ] `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true` in `env:`
-- [ ] All actions at latest stable version (v4+)
+- [ ] First-party actions use approved semver tags; every third-party action uses a full SHA
 - [ ] No hardcoded secrets — use `${{ secrets.* }}` or `${{ github.token }}`
 - [ ] Update `.github/standards/ai-tooling-capabilities.md` workflow table

@@ -29,7 +29,7 @@ Read `.github/workflows/${input:workflowName}` to understand:
 | --------- | ----------- | ----- |
 | `toolset "14.50" not found` | MSVC v145 not on GitHub runner | Remove `toolset:` from `ilammy/msvc-dev-cmd` |
 | `CMake Error: could not find preset` | Wrong preset name or missing `CMakePresets.json` | Check preset names match exactly |
-| `vcvarsall.bat not found` | MSVC not installed on runner | Use `ilammy/msvc-dev-cmd@v1` before cmake |
+| `vcvarsall.bat not found` | MSVC not installed on runner | Use the pinned `ilammy/msvc-dev-cmd` step before cmake |
 | `permission denied` | Missing `permissions:` block | Add required permissions to workflow |
 | `Node.js 16 actions are deprecated` | Old action version | Upgrade action to latest major |
 | `Error: Resource not accessible by integration` | GITHUB_TOKEN lacks scope | Add permission (e.g., `issues: write`) |

@@ -1,5 +1,5 @@
 {
-  "_comment": "Legacy Scoop manifest retained for historical distribution metadata. Do not import for local setup; provision tools machine-wide.",
+  "_comment": "Machine-scope Scoop manifest for open-source auxiliary tools. Install with --global under C:\\ProgramData\\scoop.",
   "_updated": "2026-07-07",
   "apps": [
     {
@@ -70,11 +70,11 @@
     }
   ],
   "usage": {
-    "install_all": "Unsupported for local setup; use machine-wide vendor installers or approved machine-scope package sources.",
-    "install_missing": "Unsupported for local setup; use machine-wide vendor installers or approved machine-scope package sources.",
+    "install_all": "Use the listed Scoop package names with --global from an elevated PowerShell session.",
+    "install_missing": "Use the listed Scoop package name with --global from an elevated PowerShell session.",
     "add_extras_bucket": "Not required for local setup.",
     "notes": [
-      "Legacy reference only; do not use Scoop import commands for Windows 11 local development.",
+      "Use machine-scope Scoop for open-source auxiliary tools; do not install them into a user profile.",
       "Install VS 18 2026 BuildTools (MSVC v145, cl.exe 19.50) machine-wide via the Visual Studio Installer.",
       "Install WiX v6.0.2 machine-wide under C:\\Program Files or C:\\ProgramData; do not use the user .dotnet tool path.",
       "Windows SDK 10.0.26100 is installed with VS BuildTools."

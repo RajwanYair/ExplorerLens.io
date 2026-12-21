@@ -11,7 +11,7 @@
 //
 //   This header defines:
 //   - PropertyKey constants (PKEY_* equivalents, GUID + PID pairs)
-//   - ExifPropertyRecord: decoded EXIF tag → Windows property key mapping
+//   - WpsExifPropertyRecord: decoded EXIF tag → Windows property key mapping
 //   - IPropertyStoreAdapter: COM-accessible adapter wrapping parsed EXIF tags
 //   - ExifPropertyExtractor: extracts EXIF from a raw JPEG/HEIC/TIFF stream
 //
@@ -66,7 +66,7 @@ struct WpsPropertyKey final {
 
 // ─── Property record ─────────────────────────────────────────────────────────
 
-struct ExifPropertyRecord final {
+struct WpsExifPropertyRecord final {
     WpsPropertyKey  key;
     WpsPropertyType type            = WpsPropertyType::STRING;
     char            strValue[128]   = {};
@@ -106,7 +106,7 @@ struct ExifExtractorConfig final {
 struct ExifPropertyBag final {
     PropertyStoreStatus status          = PropertyStoreStatus::OK;
     uint32_t            tagCount        = 0;
-    ExifPropertyRecord  records[64];    // stack allocation, no heap
+    WpsExifPropertyRecord records[64];  // stack allocation, no heap
 
     // Camera info
     char  cameraMake[64]    = {};
@@ -153,7 +153,7 @@ public:
     PropertyStoreStatus GetByTagId(
         const ExifPropertyBag& bag,
         uint16_t               tagId,
-        ExifPropertyRecord&    outRecord) const noexcept;
+        WpsExifPropertyRecord& outRecord) const noexcept;
 
     // Count of successful extractions since construction
     uint32_t ExtractionCount() const noexcept { return m_extractionCount; }
@@ -192,10 +192,10 @@ inline ExifPropertyBag IPropertyStoreAdapter::Extract(
 inline PropertyStoreStatus IPropertyStoreAdapter::GetByTagId(
     const ExifPropertyBag& bag,
     uint16_t               /*tagId*/,
-    ExifPropertyRecord&    outRecord) const noexcept
+    WpsExifPropertyRecord& outRecord) const noexcept
 {
     if (!bag.HasExif()) return PropertyStoreStatus::NO_EXIF;
-    outRecord = ExifPropertyRecord{};
+    outRecord = WpsExifPropertyRecord{};
     return PropertyStoreStatus::PROPERTY_NOT_FOUND;
 }
 
@@ -204,16 +204,16 @@ inline PropertyStoreStatus IPropertyStoreAdapter::GetByTagId(
 // These mirror Windows SDK PKEY_Photo_CameraManufacturer etc.
 // Defined here without windows.h to keep the header portable.
 static constexpr WpsPropertyKey kPKeyPhotoCameraManufacturer = {
-    {0x14B81DA1u, 0x0135u, 0x4D31u, 0xB7E7EE0F7D3u}, 271u
+    {0x14B81DA1u, 0x0135u, 0x4D31u, 0x07E0F7D3u}, 271u
 };
 static constexpr WpsPropertyKey kPKeyPhotoCameraModel = {
-    {0x14B81DA1u, 0x0135u, 0x4D31u, 0xB7E7EE0F7D3u}, 272u
+    {0x14B81DA1u, 0x0135u, 0x4D31u, 0x07E0F7D3u}, 272u
 };
 static constexpr WpsPropertyKey kPKeyPhotoDateTaken = {
-    {0x14B81DA1u, 0x0135u, 0x4D31u, 0xB7E7EE0F7D3u}, 36867u
+    {0x14B81DA1u, 0x0135u, 0x4D31u, 0x07E0F7D3u}, 36867u
 };
 static constexpr WpsPropertyKey kPKeyPhotoISOSpeed = {
-    {0x14B81DA1u, 0x0135u, 0x4D31u, 0xB7E7EE0F7D3u}, 34855u
+    {0x14B81DA1u, 0x0135u, 0x4D31u, 0x07E0F7D3u}, 34855u
 };
 
 // ─── Constants ───────────────────────────────────────────────────────────────

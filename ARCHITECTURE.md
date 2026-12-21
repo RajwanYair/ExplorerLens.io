@@ -127,16 +127,17 @@ flowchart LR
 
 ## 6. CI topology
 
-22 workflows under `.github/workflows/`:
+31 workflows under `.github/workflows/`:
 
 | Category | Workflows |
 | --- | --- |
-| Build & test | `build.yml`, `ci-matrix.yml`, `reusable-build.yml`, `catch2-tests.yml`, `toolchain-verify.yml` |
-| Quality | `code-quality.yml`, `codeql.yml`, `coverage.yml`, `pr-checks.yml` |
-| Performance & visual | `performance-regression-gate.yml`, `screenshot-regression.yml`, `binary-size.yml` |
-| Corpus & docs | `corpus-validation.yml`, `docs-validation.yml`, `pages.yml` |
+| Build & test | `build.yml`, `ci-matrix.yml`, `reusable-build.yml`, `toolchain-verify.yml`, `devcontainer-test.yml` |
+| Quality & security | `code-quality.yml`, `codeql.yml`, `coverage.yml`, `dependency-review.yml`, `pr-checks.yml` |
+| Performance & visual | `performance-regression-gate.yml`, `screenshot-regression.yml`, `ssim-validation.yml`, `binary-size.yml` |
+| Corpus & fuzzing | `asan-nightly.yml`, `corpus-validation.yml`, `fuzz-ci.yml`, `nightly.yml`, `oss-fuzz-nightly.yml`, `sanitizer-ci.yml` |
 | Release | `release.yml`, `release-drafter.yml`, `publish-packages.yml` |
-| Hygiene | `auto-label.yml`, `sync-labels.yml`, `stale.yml`, `notify-failure.yml` |
+| Release security | `sbom-attestation.yml`, `pin-actions.yml` |
+| Docs & operations | `auto-label.yml`, `docs-validation.yml`, `notify-failure.yml`, `pages.yml`, `stale.yml`, `sync-labels.yml` |
 
 ## 7. Detailed diagrams
 

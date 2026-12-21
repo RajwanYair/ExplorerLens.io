@@ -49,16 +49,18 @@ jobs:
             $env:PATH += ";C:\Program Files\LLVM\bin"
           }
 
-      - name: Run clang-format check (non-blocking — warnings only)
+      - name: Run clang-format check
         shell: pwsh
         run: |
           $clangFormat = Get-Command clang-format -ErrorAction SilentlyContinue
           if (-not $clangFormat) {
-            Write-Host "::warning::clang-format not available — skipping format check"
-            exit 0
+            throw "clang-format is not available"
           }
 
           $files = Get-ChildItem -Path LENSShell,LENSManager,Engine -Recurse -Include *.cpp,*.h -ErrorAction SilentlyContinue
+          if ($files.Count -eq 0) {
+            throw "No C++ files were found for clang-format validation"
+          }
           Write-Host "Found $($files.Count) C++ source files to check (clang-format $(clang-format --version))"
 
           $styleWarnings = 0
@@ -70,14 +72,10 @@ jobs:
             }
           }
           if ($styleWarnings -gt 0) {
-            Write-Host "::warning::$styleWarnings file(s) have style deviations — run clang-format -i to fix" -ForegroundColor Yellow
+            throw "$styleWarnings file(s) have clang-format deviations"
           } else {
             Write-Host "All $($files.Count) files match clang-format style" -ForegroundColor Green
           }
-          # Non-blocking: style issues are warnings, not errors.
-          # Explicit exit 0 prevents $LASTEXITCODE from the last clang-format call
-          # (which may be 1 on a file with deviations) from failing the step.
-          exit 0
 
   analyze:
     name: Static Analysis
@@ -99,7 +97,7 @@ jobs:
 
       - name: Setup MSVC (latest available on runner)
         # No toolset pin: auto-selects latest VS. Currently v143/VS2022 on GH runners.
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -113,7 +111,6 @@ jobs:
 
       - name: Build external libraries
         uses: ./.github/actions/build-external-libs
-        continue-on-error: true  # Allow analysis to run without pre-built external libs
 
       - name: Configure CMake (ci-release preset)
         shell: pwsh
@@ -123,22 +120,24 @@ jobs:
         shell: pwsh
         run: |
           Write-Host "Running MSVC static analysis on ExplorerLensEngine..." -ForegroundColor Cyan
-          # /analyze:quiet suppresses SAL annotation noise; /wd6031 suppresses known false positives
-          $env:CL = "/analyze:quiet /wd6031 /wd6285 /wd6387"
+          $env:CL = "/analyze:quiet"
           $output = cmake --build --preset ci-release --target ExplorerLensEngine -j 4 2>&1 |
             Tee-Object -Variable buildOut
+          $buildExit = $LASTEXITCODE
 
           $errors   = $buildOut | Select-String ": error C\d+|: error :"
           $warnings = $buildOut | Select-String ": warning C\d+|: warning :"
 
+          if ($buildExit -ne 0) {
+            throw "Static-analysis build failed with exit code $buildExit"
+          }
           if ($errors.Count -gt 0) {
-            Write-Host "::error::$($errors.Count) error(s) found in static analysis" -ForegroundColor Red
             $errors | ForEach-Object { Write-Host "::error::$($_.Line)" }
-            exit 1
+            throw "$($errors.Count) error(s) found in static analysis"
           }
           if ($warnings.Count -gt 0) {
-            Write-Host "::warning::$($warnings.Count) warning(s) reported (non-blocking — review in next sprint)"
-            $warnings | Select-Object -First 20 | ForEach-Object { Write-Host "::warning::$($_.Line)" }
+            $warnings | Select-Object -First 20 | ForEach-Object { Write-Host "::error::$($_.Line)" }
+            throw "$($warnings.Count) warning(s) reported by static analysis"
           } else {
             Write-Host "Zero errors · Zero warnings — static analysis clean" -ForegroundColor Green
           }

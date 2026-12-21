@@ -20,8 +20,8 @@
     Overwrite existing files.
 
 .EXAMPLE
-    .\tools\Generate-Corpus.ps1
-    .\tools\Generate-Corpus.ps1 -DownloadSamples -Force
+    .\build-scripts\corpus\Generate-Corpus.ps1
+    .\build-scripts\corpus\Generate-Corpus.ps1 -DownloadSamples -Force
 
 .NOTES
     Synthetic file format notes:
@@ -307,6 +307,22 @@ foreach ($f in @("sample_30s.mp3","sample_30s.flac")) {
     if (-not (Test-Path $path) -or $Force) { Set-Content $path "Audio placeholder — add a real $f here." }
 }
 
+# Keep the manifest complete even when a format has no synthetic generator.
+$manifestPath = Join-Path $CorpusRoot "MANIFEST.json"
+$manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+foreach ($category in $manifest.categories.PSObject.Properties) {
+    $categoryDir = Join-Path $CorpusRoot $category.Value.path
+    foreach ($format in $category.Value.formats) {
+        $samplePath = Join-Path $categoryDir $format.test_file
+        $placeholderPath = "$samplePath.placeholder"
+        if (-not (Test-Path $samplePath) -and -not (Test-Path $placeholderPath)) {
+            New-Item -ItemType Directory -Force (Split-Path $samplePath) | Out-Null
+            Set-Content $placeholderPath "Placeholder. Add a valid $($format.name) sample as $($format.test_file) for decoder validation."
+            Write-Skip "Placeholder: $($format.test_file)"
+        }
+    }
+}
+
 Write-Step "Archive (CBZ = ZIP) with sample JPEG cover image"
 Add-Type -AssemblyName System.IO.Compression
 $cbzPath = Join-Path $arcDir "sample_cbz.cbz"
@@ -343,4 +359,4 @@ if (-not (Test-Path $zipPath) -or $Force) {
 }
 
 Write-Host "`n✅ Corpus generation complete." -ForegroundColor Green
-Write-Host "   Run '.\tools\Validate-Corpus.ps1' to validate all generated files.`n"
+Write-Host "   Run '.\build-scripts\corpus\Validate-Corpus.ps1' to validate all generated files.`n"

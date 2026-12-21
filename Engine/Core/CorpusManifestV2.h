@@ -68,9 +68,9 @@ struct CorpusManifestSummary
 inline constexpr std::string_view kCorpusManifestSchema = "lens.corpus-manifest.v2";
 
 /// <summary>Phase-target row counts from ROADMAP §11.</summary>
-inline constexpr std::uint32_t kCorpusPhase1Target = 150;
-inline constexpr std::uint32_t kCorpusPhase2Target = 300;
-inline constexpr std::uint32_t kCorpusPhase3Target = 500;
+inline constexpr std::uint32_t kCorpusManifestV2Phase1Target = 150;
+inline constexpr std::uint32_t kCorpusManifestV2Phase2Target = 300;
+inline constexpr std::uint32_t kCorpusManifestV2Phase3Target = 500;
 
 /// <summary>Helper: reject entries with missing license/source on CI.</summary>
 inline bool IsCorpusEntryCompliant(const CorpusEntryV2& e) noexcept

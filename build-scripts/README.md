@@ -30,6 +30,7 @@ build-scripts/
 │
 ├── Build-All-And-Package.ps1 # 🆕 Complete build orchestrator (recommended)
 ├── Setup-Vcpkg.ps1 # 🆕 vcpkg package manager setup
+├── Setup-VSCode-Copilot-Integration.ps1 # VS Code, Copilot Chat, and MCP setup
 ├── Test-Build-Environment.ps1 # Environment verification
 └── README.md # This file
 ```
@@ -52,6 +53,17 @@ build-scripts/
 
 # Skip MSI packaging
 .\build-scripts\Build-All-And-Package.ps1 -SkipPackaging
+```
+
+### VS Code, Copilot Chat, and MCP Integration
+
+Run the single setup script from an elevated PowerShell 7 session. It self-elevates when needed,
+installs exact machine-wide MCP package versions, verifies stdio handshakes, checks GitHub CLI
+authentication without displaying tokens, and reports the remaining VS Code sign-in steps.
+
+```powershell
+.\build-scripts\Setup-VSCode-Copilot-Integration.ps1
+.\build-scripts\Setup-VSCode-Copilot-Integration.ps1 -ValidateOnly
 ```
 
 ### Legacy: Individual Components

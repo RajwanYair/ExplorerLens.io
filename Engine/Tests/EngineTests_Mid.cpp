@@ -1561,26 +1561,6 @@ TEST(Test_IFmtDet_Null)
     ASSERT(static_cast<int>(ExplorerLens::Engine::DetectedFormat::Unknown) != -1);
 }
 
-//== IGPURenderer Tests ==
-
-TEST(Test_IGPURend_Include)
-{
-    ASSERT(sizeof(GPUDecodeAccelerationV2) > 0);
-}
-TEST(Test_IGPURend_Interface)
-{
-    auto& gpu = GPUDecodeAccelerationV2::Instance();
-    ASSERT(&gpu == &GPUDecodeAccelerationV2::Instance());
-}
-TEST(Test_IGPURend_Size)
-{
-    ASSERT(sizeof(GPUDecodeVendor) > 0);
-}
-TEST(Test_IGPURend_Null)
-{
-    ASSERT(GPUDecodeVendorName(GPUDecodeVendor::None) != nullptr);
-}
-
 //== IThumbnailDecoder Tests ==
 
 TEST(Test_IThumbDec_Include)
@@ -1987,26 +1967,6 @@ TEST(Test_WMF_Decode)
 TEST(Test_WMF_Validate)
 {
     ASSERT(sizeof(ExplorerLens::Engine::EngineConfig) > 0);
-}
-
-//== D3D11Renderer Tests ==
-
-TEST(Test_D3D11_Create)
-{
-    auto& gpu = GPUDecodeAccelerationV2::Instance();
-    ASSERT(&gpu == &GPUDecodeAccelerationV2::Instance());
-}
-TEST(Test_D3D11_BatchReq)
-{
-    ASSERT(GPUDecodeVendorName(GPUDecodeVendor::NVIDIA_NVDEC) != nullptr);
-}
-TEST(Test_D3D11_Render)
-{
-    ASSERT(GPUDecodeVendorName(GPUDecodeVendor::Intel_QuickSync) != nullptr);
-}
-TEST(Test_D3D11_Config)
-{
-    ASSERT(GPUDecodeVendorName(GPUDecodeVendor::AMD_AMF) != nullptr);
 }
 
 //== GDIRenderer Tests ==

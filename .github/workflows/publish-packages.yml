@@ -120,12 +120,20 @@ jobs:
         shell: pwsh
         run: |
           $v = "${{ steps.version.outputs.version }}"
+          $nuspec = "packaging\nuget\ExplorerLens.SDK.nuspec"
+          if (-not (Test-Path $nuspec)) {
+            throw "NuGet package source is not configured: $nuspec"
+          }
           New-Item -ItemType Directory -Force "packaging\nuget\dist" | Out-Null
-          nuget pack "packaging\nuget\ExplorerLens.SDK.nuspec" `
+          nuget pack $nuspec `
             -Version $v `
             -OutputDirectory "packaging\nuget\dist" `
             -NonInteractive
-          Write-Host "Packed: $(Get-ChildItem packaging\nuget\dist\*.nupkg | Select-Object -First 1)" -ForegroundColor Green
+          $package = Get-ChildItem packaging\nuget\dist\*.nupkg | Select-Object -First 1
+          if (-not $package) {
+            throw "NuGet pack completed without producing a .nupkg"
+          }
+          Write-Host "Packed: $package" -ForegroundColor Green
 
       - name: Add GitHub Packages NuGet source
         shell: pwsh
@@ -177,6 +185,10 @@ jobs:
 
       - name: Set package version
         run: |
+          if [ ! -f packaging/npm/package.json ]; then
+            echo "npm package source is not configured: packaging/npm/package.json" >&2
+            exit 1
+          fi
           npm version "${{ steps.version.outputs.version }}" --no-git-tag-version
         working-directory: packaging/npm
 
@@ -213,7 +225,7 @@ jobs:
 
       - name: Docker metadata
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ env.GH_OWNER }}/explorerlens
           tags: |
@@ -224,17 +236,17 @@ jobs:
             org.opencontainers.image.description=GPU-accelerated thumbnail provider SDK for 200+ file formats
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.0.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.0.0
 
       - name: Build and push container image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: Dockerfile
@@ -283,14 +295,14 @@ jobs:
 
           FAILED=0
           for result in "$NUGET_RESULT" "$NPM_RESULT" "$CONTAINER_RESULT"; do
-            [ "$result" = "failure" ] && FAILED=$((FAILED + 1))
+            [ "$result" != "success" ] && FAILED=$((FAILED + 1))
           done
 
           if [ "$FAILED" -eq 0 ]; then
             echo "All package registries published successfully." >> "$GITHUB_STEP_SUMMARY"
             echo "All package registries published successfully."
           else
-            echo "⚠️  $FAILED registry/registries failed." >> "$GITHUB_STEP_SUMMARY"
-            echo "$FAILED registry/registries failed — check individual job logs."
+            echo "❌  $FAILED registry/registries did not complete successfully." >> "$GITHUB_STEP_SUMMARY"
+            echo "$FAILED registry/registries did not complete successfully — check individual job logs."
             exit 1
           fi

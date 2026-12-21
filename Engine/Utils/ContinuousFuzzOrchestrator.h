@@ -115,7 +115,7 @@ struct FuzzCampaignStats
 };
 
 /// Corpus entry metadata
-struct CorpusEntry
+struct FuzzCorpusEntry
 {
     std::string hash;
     uint64_t sizeBytes = 0;
@@ -146,7 +146,7 @@ class ContinuousFuzzOrchestrator
     /// Add seed corpus entries
     void AddCorpusEntry(const std::string& hash, uint64_t size, uint32_t edges)
     {
-        CorpusEntry entry;
+        FuzzCorpusEntry entry;
         entry.hash = hash;
         entry.sizeBytes = size;
         entry.coverageEdges = edges;
@@ -198,7 +198,7 @@ class ContinuousFuzzOrchestrator
     }
 
     /// Get corpus entries
-    const std::vector<CorpusEntry>& GetCorpus() const
+    const std::vector<FuzzCorpusEntry>& GetCorpus() const
     {
         return m_corpus;
     }
@@ -219,7 +219,7 @@ class ContinuousFuzzOrchestrator
     {
         auto before = m_corpus.size();
         m_corpus.erase(
-            std::remove_if(m_corpus.begin(), m_corpus.end(), [](const CorpusEntry& e) { return !e.isInteresting; }),
+            std::remove_if(m_corpus.begin(), m_corpus.end(), [](const FuzzCorpusEntry& e) { return !e.isInteresting; }),
             m_corpus.end());
         m_stats.corpusSize = m_corpus.size();
         return static_cast<uint32_t>(before - m_corpus.size());
@@ -234,7 +234,7 @@ class ContinuousFuzzOrchestrator
   private:
     bool m_initialized = false;
     std::vector<std::string> m_targetDecoders;
-    std::vector<CorpusEntry> m_corpus;
+    std::vector<FuzzCorpusEntry> m_corpus;
     std::vector<FuzzCrashReport> m_crashes;
     FuzzCampaignStats m_stats;
 };

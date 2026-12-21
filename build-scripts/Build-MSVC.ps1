@@ -58,9 +58,10 @@ if (-not $VS_ROOT) {
 $VCVARS64 = "$VS_ROOT\VC\Auxiliary\Build\vcvars64.bat"
 $toolset = Get-ChildItem -LiteralPath (Join-Path $VS_ROOT 'VC\Tools\MSVC') -Directory |
     Where-Object Name -Match '^14\.5\d\.' |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'atlmfc\include\atlbase.h') -PathType Leaf } |
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 if (-not $toolset) {
-    throw 'No MSVC v145 toolset is installed in Visual Studio 2026.'
+    throw 'No MSVC v145 toolset with ATL is installed in Visual Studio 2026.'
 }
 $MSVC_TOOLSET_VER = $toolset.Name
 
@@ -72,20 +73,23 @@ $MACHINE_PATH_ENTRIES = @(
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
         ForEach-Object { $_.TrimEnd('\') }
 )
+$USER_SCOOP_SHIMS = Join-Path $env:USERPROFILE 'scoop\shims'
 $MACHINE_CMAKE_CANDIDATES = @(
-    'C:\Program Files\CMake\bin\cmake.exe',
-    'C:\ProgramData\scoop\shims\cmake.exe'
+    (Join-Path $USER_SCOOP_SHIMS 'cmake.exe'),
+    'C:\ProgramData\scoop\shims\cmake.exe',
+    'C:\Program Files\CMake\bin\cmake.exe'
 )
 $MACHINE_NINJA_CANDIDATES = @(
-    'C:\Program Files\Ninja\ninja.exe',
-    'C:\ProgramData\scoop\shims\ninja.exe'
+    (Join-Path $USER_SCOOP_SHIMS 'ninja.exe'),
+    'C:\ProgramData\scoop\shims\ninja.exe',
+    'C:\Program Files\Ninja\ninja.exe'
 )
 
 # Project root (parent of build-scripts/)
 $PROJECT_ROOT = Split-Path -Parent $PSScriptRoot
 
 #==============================================================================
-# Tool resolution — prefer the latest machine-installed tool over the bundled VS copy
+# Tool resolution — prefer the latest installed tool over the bundled VS copy
 #==============================================================================
 
 function Resolve-Tool {
@@ -97,8 +101,8 @@ function Resolve-Tool {
     )
 
     $candidates = @(
-        $MACHINE_PATH_ENTRIES | ForEach-Object { Join-Path $_ "$Name.exe" }
         $MachineCandidates
+        $MACHINE_PATH_ENTRIES | ForEach-Object { Join-Path $_ "$Name.exe" }
         $BundledPath
     ) | Where-Object { $_ } | Select-Object -Unique
 
@@ -189,7 +193,7 @@ $phaseTimings["vcvars"] = $buildTimer.Elapsed.TotalSeconds
 # 3. Resolve cmake and ninja
 Write-Host "`n[2/4] Resolving build tools..." -ForegroundColor Yellow
 $cmakeExe = Resolve-Tool "cmake" $MACHINE_CMAKE_CANDIDATES $BUNDLED_CMAKE ([version]'4.2.0')
-$ninjaExe = Resolve-Tool "ninja" $MACHINE_NINJA_CANDIDATES $BUNDLED_NINJA
+$ninjaExe = Resolve-Tool "ninja" $MACHINE_NINJA_CANDIDATES $BUNDLED_NINJA ([version]'1.13.2')
 
 if ($Preset -like 'vcpkg-*') {
     # Ignore inherited process/user VCPKG_ROOT values. vcpkg presets must use a

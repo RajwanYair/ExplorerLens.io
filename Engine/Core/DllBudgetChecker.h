@@ -84,10 +84,10 @@ enum class BudgetCheckOutcome : std::uint8_t {
 };
 
 // ---------------------------------------------------------------------------
-// BudgetCheckResult
+// DllBudgetCheckResult
 // ---------------------------------------------------------------------------
 
-struct BudgetCheckResult final {
+struct DllBudgetCheckResult final {
     BinaryBudgetId    id             = BinaryBudgetId::LENS_SHELL_DLL;
     BudgetCheckOutcome outcome       = BudgetCheckOutcome::FILE_NOT_FOUND;
     std::uint64_t     actualBytes    = 0u;
@@ -140,13 +140,13 @@ public:
     // CheckBinary — evaluate a single binary against its budget
     // -----------------------------------------------------------------
 
-    [[nodiscard]] static BudgetCheckResult CheckBinary(
+    [[nodiscard]] static DllBudgetCheckResult CheckBinary(
         BinaryBudgetId    id,
         const wchar_t*    path,
         std::uint64_t     warnThreshold,
         std::uint64_t     hardThreshold) noexcept
     {
-        BudgetCheckResult r;
+        DllBudgetCheckResult r;
         r.id            = id;
         r.warnThreshold = warnThreshold;
         r.hardThreshold = hardThreshold;
@@ -172,14 +172,14 @@ public:
     // CheckShellDll — convenience wrapper
     // -----------------------------------------------------------------
 
-    [[nodiscard]] static BudgetCheckResult CheckShellDll(
+    [[nodiscard]] static DllBudgetCheckResult CheckShellDll(
         const wchar_t* path = L"x64\\Release\\LENSShell.dll") noexcept
     {
         return CheckBinary(BinaryBudgetId::LENS_SHELL_DLL, path,
                            kShellDllWarn, kShellDllHard);
     }
 
-    [[nodiscard]] static BudgetCheckResult CheckManagerExe(
+    [[nodiscard]] static DllBudgetCheckResult CheckManagerExe(
         const wchar_t* path = L"x64\\Release\\LENSManager.exe") noexcept
     {
         return CheckBinary(BinaryBudgetId::LENS_MANAGER_EXE, path,
@@ -191,7 +191,7 @@ public:
     // -----------------------------------------------------------------
 
     [[nodiscard]] static std::int64_t Headroom(
-        const BudgetCheckResult& r) noexcept
+        const DllBudgetCheckResult& r) noexcept
     {
         return static_cast<std::int64_t>(r.hardThreshold) -
                static_cast<std::int64_t>(r.actualBytes);

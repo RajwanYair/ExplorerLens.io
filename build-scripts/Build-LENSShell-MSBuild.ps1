@@ -19,11 +19,13 @@ if (-not $vsRoot) {
 $vcvars = Join-Path $vsRoot 'VC\Auxiliary\Build\vcvars64.bat'
 $toolset = Get-ChildItem -LiteralPath (Join-Path $vsRoot 'VC\Tools\MSVC') -Directory |
     Where-Object Name -Match '^14\.5\d\.' |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'atlmfc\include\atlbase.h') -PathType Leaf } |
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 if (-not $toolset -or -not (Test-Path -LiteralPath $vcvars)) {
-    throw 'The Visual Studio 2026 MSVC v145 installation is incomplete.'
+    throw 'The Visual Studio 2026 MSVC v145 installation with ATL is incomplete.'
 }
 $vcvarsArgs = "-vcvars_ver=$($toolset.Name)"
+Write-Host "  MSVC v145 toolset with ATL: $($toolset.Name)"
 
 # Build command
 $target = if ($Clean) { '/t:Rebuild' } else { '' }

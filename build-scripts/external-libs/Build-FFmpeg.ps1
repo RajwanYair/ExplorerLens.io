@@ -111,7 +111,7 @@ if (-not (Test-Path $sourceDir)) {
             Remove-Item $tarFile -Force
         }
     } else {
-        Write-BuildLog "7z not found. Install 7-Zip machine-wide (for example: winget install --id 7zip.7zip --scope machine)." -Level Error
+        Write-BuildLog "7z not found. Install 7-Zip machine-wide (for example: scoop install 7zip --global)." -Level Error
         exit 1
     }
     Remove-Item $archivePath -Force -ErrorAction SilentlyContinue

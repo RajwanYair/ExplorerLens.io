@@ -21,6 +21,7 @@ $machinePathEntries = @(
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
         ForEach-Object { $_.TrimEnd('\') }
 )
+$userScoopShims = Join-Path $env:USERPROFILE 'scoop\shims'
 $machineToolCandidates = @{
     cmake   = @('C:\Program Files\CMake\bin\cmake.exe', 'C:\ProgramData\scoop\shims\cmake.exe')
     ninja   = @('C:\Program Files\Ninja\ninja.exe', 'C:\ProgramData\scoop\shims\ninja.exe')
@@ -34,23 +35,42 @@ $machineToolCandidates = @{
 }
 
 function Resolve-MachineTool {
-    param([Parameter(Mandatory)][string]$Name)
+    param(
+        [Parameter(Mandatory)][string]$Name,
+        [version]$MinimumVersion
+    )
 
     $candidates = @(
-        $machinePathEntries | ForEach-Object { Join-Path $_ "$Name.exe" }
-        (Join-Path 'C:\ProgramData\scoop\apps' "$Name\current\$Name.exe")
+        [PSCustomObject]@{ Path = Join-Path $userScoopShims "$Name.exe"; Scope = 'User' }
+        [PSCustomObject]@{ Path = Join-Path 'C:\ProgramData\scoop\shims' "$Name.exe"; Scope = 'Machine' }
+        [PSCustomObject]@{ Path = Join-Path 'C:\ProgramData\scoop\apps' "$Name\current\$Name.exe"; Scope = 'Machine' }
+        ($machinePathEntries | ForEach-Object {
+            [PSCustomObject]@{ Path = Join-Path $_ "$Name.exe"; Scope = 'Machine' }
+        })
         $machineToolCandidates[$Name]
-    ) | Where-Object { $_ } | Select-Object -Unique
+    ) | ForEach-Object {
+        if ($_ -is [string]) {
+            [PSCustomObject]@{ Path = $_; Scope = 'Machine' }
+        } else {
+            $_
+        }
+    } | Where-Object { $_.Path } | Group-Object Path | ForEach-Object { $_.Group[0] }
 
     foreach ($candidate in $candidates) {
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-            return [PSCustomObject]@{ Path = $candidate; Scope = 'Machine' }
+        if (Test-Path -LiteralPath $candidate.Path -PathType Leaf) {
+            $versionOutput = & $candidate.Path --version 2>&1 | Select-Object -First 1
+            $versionMatch = [regex]::Match([string]$versionOutput, '(\d+\.\d+(?:\.\d+)?)')
+            $version = if ($versionMatch.Success) { [version]$versionMatch.Value } else { $null }
+            if ($MinimumVersion -and (-not $version -or $version -lt $MinimumVersion)) {
+                continue
+            }
+            return [PSCustomObject]@{ Path = $candidate.Path; Scope = $candidate.Scope; Version = $version; VersionOutput = $versionOutput }
         }
     }
 
     $userCommand = Get-Command "$Name.exe" -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($userCommand) {
-        return [PSCustomObject]@{ Path = $userCommand.Source; Scope = 'User' }
+        return [PSCustomObject]@{ Path = $userCommand.Source; Scope = 'User'; Version = $null; VersionOutput = $null }
     }
 
     return [PSCustomObject]@{ Path = $null; Scope = 'Missing' }
@@ -75,6 +95,7 @@ if (Test-Path -LiteralPath $vcvarsPath) {
 $toolset = if ($vsPath) {
     Get-ChildItem -LiteralPath (Join-Path $vsPath 'VC\Tools\MSVC') -Directory -ErrorAction SilentlyContinue |
         Where-Object Name -Match '^14\.5\d\.' |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'atlmfc\include\atlbase.h') -PathType Leaf } |
         Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 }
 foreach ($payload in @('bin\Hostx64\x64\cl.exe', 'bin\Hostx64\x64\link.exe', 'atlmfc\include\atlbase.h')) {
@@ -91,11 +112,10 @@ foreach ($payload in @('Include\10.0.26100.0\um\Windows.h', 'Lib\10.0.26100.0\um
 
 # Test build tools
 Write-Host "`n[2] CMake" -ForegroundColor Yellow
-$cmake = Resolve-MachineTool 'cmake'
+$cmake = Resolve-MachineTool 'cmake' ([version]'4.2.0')
 if ($cmake.Path) {
-    $versionOutput = & $cmake.Path --version
-    $version = $versionOutput | Select-Object -First 1
-    $status = if ($LASTEXITCODE -eq 0 -and $version -match '^cmake version (\d+\.\d+\.\d+)' -and [version]$Matches[1] -ge [version]'4.2.0') {
+    $version = $cmake.VersionOutput
+    $status = if ($cmake.Version -ge [version]'4.2.0') {
         if ($cmake.Scope -eq 'Machine') { 'OK' } else { 'NONCOMPLIANT (USER-SCOPED)' }
     } else { 'OUTDATED (requires CMake 4.2+)' }
     Write-Host "  $version - $status"
@@ -106,7 +126,8 @@ if ($cmake.Path) {
 }
 
 foreach ($tool in @('ninja', 'git', 'meson', 'nasm', 'nuget', 'dotnet', 'wix')) {
-    $command = Resolve-MachineTool $tool
+    $minimumVersion = if ($tool -eq 'ninja') { [version]'1.13.2' } else { $null }
+    $command = Resolve-MachineTool $tool $minimumVersion
     if ($command.Path) {
         $status = if ($command.Scope -eq 'Machine') { 'OK' } else { 'NONCOMPLIANT (USER-SCOPED)' }
         $results += [PSCustomObject]@{ Component = $tool; Status = $status; Path = $command.Path }
