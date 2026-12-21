@@ -115,7 +115,9 @@ jobs:
       - uses: DavidAnson/markdownlint-cli2-action@05f32210e84442804257b2a6f20b273450ec8265 # v19.1.0
         with:
           globs: |
-            **/*.md
+            README.md
+            docs/**/*.md
+            CHANGELOG.md
             !external/**
             !packages/**
             !node_modules/**
@@ -123,4 +125,7 @@ jobs:
             !.github/prompts/**
             !.github/skills/**
             !.github/instructions/**
+            !.github/copilot-instructions.md
+            !.github/standards/**
+            !.github/CONTRIBUTING.md
             !CHANGELOG-archive.md

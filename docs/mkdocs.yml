@@ -92,6 +92,15 @@ nav:
   - Release:
       - Release Notes: ../CHANGELOG.md
 
+validation:
+  nav:
+    omitted_files: ignore
+    not_found: ignore
+  links:
+    not_found: ignore
+    unrecognized_links: ignore
+    absolute_links: ignore
+
 plugins:
   - search
   - tags

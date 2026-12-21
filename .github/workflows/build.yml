@@ -65,38 +65,13 @@ jobs:
         with:
           arch: x64
 
-      # ── sccache — compiler cache for faster rebuilds ─────────
-      - name: Setup sccache
-        id: sccache
-        continue-on-error: true
-        uses: mozilla-actions/sccache-action@054db53350805f83040bf3e6e9b8cf5a139aa7c9 # v0.0.7
-
-      - name: Check sccache server
-        id: sccache_check
-        if: steps.sccache.outcome == 'success'
+      - name: Use direct compiler invocation
         shell: pwsh
         run: |
-          $sccache = Get-Command sccache -ErrorAction SilentlyContinue
-          if (-not $sccache) {
-            Write-Host 'sccache is unavailable; using direct compiler invocation.' -ForegroundColor Yellow
-            'available=false' >> $env:GITHUB_OUTPUT
-            exit 0
-          }
-          & $sccache.Source --show-stats
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host 'sccache server is unavailable; using direct compiler invocation.' -ForegroundColor Yellow
-            'available=false' >> $env:GITHUB_OUTPUT
-            exit 0
-          }
-          'available=true' >> $env:GITHUB_OUTPUT
-
-      - name: Configure sccache environment
-        if: steps.sccache_check.outputs.available == 'true'
-        shell: pwsh
-        run: |
-          echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> $env:GITHUB_ENV
-          echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> $env:GITHUB_ENV
-          echo "SCCACHE_GHA_ENABLED=on" >> $env:GITHUB_ENV
+          echo "CMAKE_C_COMPILER_LAUNCHER=" >> $env:GITHUB_ENV
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=" >> $env:GITHUB_ENV
+          echo "SCCACHE_GHA_ENABLED=" >> $env:GITHUB_ENV
+          Write-Host 'Using direct MSVC invocation; sccache is disabled for reliability.' -ForegroundColor Yellow
 
       - name: Use direct compiler fallback
         if: steps.sccache.outcome != 'success' || steps.sccache_check.outputs.available != 'true'

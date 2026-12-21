@@ -78,9 +78,7 @@ AlignConsecutiveDeclarations:
   Enabled: false
 AlignEscapedNewlines: Left
 AlignOperands: Align
-AlignTrailingComments:
-  Kind: Always
-  OverEmptyLines: 0
+AlignTrailingComments: true
 
 # Breaking
 AllowShortBlocksOnASingleLine: Empty
