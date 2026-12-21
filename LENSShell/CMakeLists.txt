@@ -213,7 +213,6 @@ target_compile_definitions(LENSShell PRIVATE
     # Library integration flags
     ENABLE_LIBARCHIVE_SUPPORT
     LIBARCHIVE_STATIC
-    UNRAR
     SILENT
 )
 
@@ -254,6 +253,12 @@ target_link_directories(LENSShell PRIVATE
 # Link Libraries (mirrors vcxproj Release AdditionalDependencies)
 #==============================================================================
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/unrar64.lib")
+    target_compile_definitions(LENSShell PRIVATE DISABLE_RAR_SUPPORT=0)
+else()
+    target_compile_definitions(LENSShell PRIVATE DISABLE_RAR_SUPPORT)
+endif()
+
 target_link_libraries(LENSShell PRIVATE
     # Engine library (CMake target from add_subdirectory(Engine))
     ExplorerLensEngine
@@ -265,21 +270,9 @@ target_link_libraries(LENSShell PRIVATE
     minizip
     archive_static
 
-    # Image format libs
+    # Core image format libs
     webp
     sharpyuv
-    libraw_static
-    jxl
-    jxl_cms
-    jxl_threads
-    brotlidec
-    brotlicommon
-    hwy
-    heif
-    de265
-
-    # UnRAR (pre-built DLL + import lib)
-    ${CMAKE_CURRENT_SOURCE_DIR}/unrar64.lib
 
     # DirectX / GPU
     d3d11
