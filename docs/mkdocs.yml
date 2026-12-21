@@ -90,7 +90,7 @@ nav:
       - Performance: PERFORMANCE.md
 
   - Release:
-      - Release Process: RELEASE_PROCESS.md
+      - Release Notes: ../CHANGELOG.md
 
 plugins:
   - search

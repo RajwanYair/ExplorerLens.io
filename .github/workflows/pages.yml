@@ -31,13 +31,29 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup Pages
+        id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v6
 
+      - name: Report Pages configuration state
+        if: ${{ steps.pages.outcome != 'success' }}
+        shell: bash
+        run: |
+          echo "GitHub Pages is not configured for Actions deployment in this repository." >> "$GITHUB_STEP_SUMMARY"
+          echo "Enable Pages in repository Settings → Pages → Source: GitHub Actions." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Prepare Pages README
+        shell: pwsh
+        run: Copy-Item README.md docs/README.md -Force
+
       - name: Upload artifact
+        if: ${{ steps.pages.outcome == 'success' }}
         uses: actions/upload-pages-artifact@v4
         with:
           path: "docs"
 
       - name: Deploy to GitHub Pages
         id: deployment
+        if: ${{ steps.pages.outcome == 'success' }}
         uses: actions/deploy-pages@v4

@@ -6,182 +6,529 @@
   <title>Loading…</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; }
     :root {
-      --bg: #0d0d1a; --bg2: #12122a;
-      --glass: rgba(255,255,255,0.04); --border: rgba(255,255,255,0.1);
-      --accent: #a78bfa; --accent2: #7c3aed;
-      --text: #e2e8f0; --muted: #94a3b8;
-      --radius: 1rem;
+      --bg: #0b0d10;
+      --surface: #111419;
+      --surface-2: #161a20;
+      --surface-3: #1b2027;
+      --border: #262c35;
+      --border-strong: #343c47;
+      --text: #edf2f7;
+      --text-2: #aeb7c2;
+      --muted: #7e8997;
+      --accent: #58a6ff;
+      --accent-strong: #2f81f7;
+      --accent-wash: rgba(88, 166, 255, 0.11);
+      --success: #73c991;
+      --header-h: 56px;
+      --sidebar-w: 256px;
+      --radius: 8px;
     }
+
+    [data-theme="light"] {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafb;
+      --surface-3: #eef2f5;
+      --border: #dde3e9;
+      --border-strong: #c7d0d9;
+      --text: #17202a;
+      --text-2: #465463;
+      --muted: #697785;
+      --accent: #1769aa;
+      --accent-strong: #155d9a;
+      --accent-wash: rgba(23, 105, 170, 0.09);
+      --success: #27864a;
+    }
+
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 24px); }
     body {
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: var(--bg); color: var(--text);
-      min-height: 100vh; overflow-x: hidden;
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
     }
-    body::before { content: ""; position: fixed; width: 600px; height: 600px;
-      background: var(--accent2); top: -150px; left: -150px;
-      border-radius: 50%; filter: blur(120px); opacity: 0.12; pointer-events: none; }
 
-    /* ── Top bar ── */
-    nav {
-      display: flex; align-items: center; gap: 1rem;
-      padding: 0.8rem 2rem;
-      background: rgba(255,255,255,0.03);
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
       border-bottom: 1px solid var(--border);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      position: sticky; top: 0; z-index: 100;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(16px);
     }
-    nav a { color: var(--muted); text-decoration: none; font-size: 0.85rem;
-            transition: color 0.2s; }
-    nav a:hover { color: var(--text); }
-    nav .sep { color: var(--border); }
-    nav .repo-name { color: var(--accent); font-weight: 600; }
-    nav .spacer { flex: 1; }
-    nav .btn { display: inline-flex; align-items: center; gap: 0.3rem;
-               padding: 0.35rem 0.8rem; border-radius: 0.5rem; font-size: 0.8rem;
-               font-weight: 600; text-decoration: none;
-               border: 1px solid var(--border); color: var(--muted);
-               background: var(--glass); transition: all 0.2s; }
-    nav .btn:hover { color: var(--text); border-color: var(--accent); }
 
-    /* ── Content area ── */
-    .content {
-      max-width: 860px; margin: 2rem auto; padding: 0 1.5rem 4rem;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: 0;
     }
-    .loading { text-align: center; padding: 4rem; color: var(--muted); }
-    .error { text-align: center; padding: 4rem; }
-    .error h2 { font-size: 1.4rem; margin-bottom: 0.5rem; }
-    .error p { color: var(--muted); }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      border: 1px solid var(--border-strong);
+      border-radius: 50%;
+      background: var(--surface) url("assets/logo.svg") center / 34px no-repeat;
+    }
+    .brand-name { white-space: nowrap; }
+    .brand-name span { color: var(--accent); }
 
-    /* ── Markdown rendered styles ── */
-    .markdown-body {
-      color: var(--text); line-height: 1.7; font-size: 0.95rem;
+    .topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .topbar-link, .icon-button, .search-button {
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text-2);
+      text-decoration: none;
     }
-    .markdown-body h1 { font-size: 2rem; font-weight: 700; margin: 2rem 0 1rem;
-      padding-bottom: 0.4rem; border-bottom: 1px solid var(--border);
-      background: linear-gradient(135deg, #fff 40%, var(--accent));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      background-clip: text; }
-    .markdown-body h2 { font-size: 1.5rem; font-weight: 600; margin: 1.8rem 0 0.8rem;
-      padding-bottom: 0.3rem; border-bottom: 1px solid var(--border); color: var(--text); }
-    .markdown-body h3 { font-size: 1.2rem; font-weight: 600; margin: 1.5rem 0 0.6rem; }
-    .markdown-body h4, .markdown-body h5, .markdown-body h6 {
-      font-size: 1rem; font-weight: 600; margin: 1.2rem 0 0.5rem; }
-    .markdown-body p { margin: 0.8rem 0; }
-    .markdown-body a { color: var(--accent); text-decoration: none; }
-    .markdown-body a:hover { text-decoration: underline; }
-    .markdown-body strong { font-weight: 700; color: #fff; }
-    .markdown-body em { font-style: italic; color: var(--muted); }
-    .markdown-body ul, .markdown-body ol { padding-left: 1.8rem; margin: 0.8rem 0; }
-    .markdown-body li { margin: 0.3rem 0; }
+    .topbar-link, .search-button { display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; }
+    .icon-button { width: 34px; padding: 0; display: grid; place-items: center; }
+    .topbar-link:hover, .icon-button:hover, .search-button:hover { border-color: var(--border-strong); color: var(--text); }
+
+    .search-button { width: 188px; justify-content: flex-start; }
+    .search-button kbd {
+      margin-left: auto;
+      min-width: 26px;
+      padding: 1px 5px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      background: var(--surface-2);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 920px); justify-content: center; }
+    .sidebar {
+      position: sticky;
+      top: var(--header-h);
+      height: calc(100vh - var(--header-h));
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      padding: 20px 12px 32px;
+    }
+    .sidebar-label { padding: 0 8px 8px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .toc { list-style: none; margin: 0; padding: 0; }
+    .toc a {
+      display: block;
+      min-height: 32px;
+      padding: 6px 8px;
+      border-left: 2px solid transparent;
+      color: var(--text-2);
+      text-decoration: none;
+      font-size: 13px;
+      line-height: 20px;
+    }
+    .toc a[data-level="3"] { padding-left: 20px; font-size: 12px; }
+    .toc a:hover { color: var(--text); background: var(--surface-2); }
+    .toc a.active { border-left-color: var(--accent); color: var(--text); background: var(--accent-wash); }
+
+    .main { min-width: 0; padding: 40px 56px 96px; }
+    .loading, .error { max-width: 720px; margin: 80px auto; text-align: center; color: var(--muted); }
+    .error { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 32px; }
+
+    .markdown-body { max-width: 760px; margin: 0 auto; color: var(--text); font-size: 15px; }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 { scroll-margin-top: 84px; }
+    .markdown-body h1 {
+      max-width: 680px;
+      margin: 0 0 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: clamp(32px, 5vw, 44px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+    .markdown-body h2 {
+      margin: 48px 0 16px;
+      padding-top: 4px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      font-size: 26px;
+      line-height: 1.25;
+    }
+    .markdown-body h3 { margin: 32px 0 12px; font-size: 18px; }
+    .markdown-body h4 { margin: 24px 0 8px; font-size: 16px; }
+    .markdown-body p { margin: 12px 0; color: var(--text-2); }
+    .markdown-body h1 + p { color: var(--text); }
+    .markdown-body strong { color: var(--text); }
+    .markdown-body a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .markdown-body ul, .markdown-body ol { margin: 12px 0; padding-left: 24px; }
+    .markdown-body li { margin: 5px 0; color: var(--text-2); }
     .markdown-body li::marker { color: var(--accent); }
-    .markdown-body blockquote {
-      border-left: 3px solid var(--accent); padding: 0.5rem 1rem;
-      margin: 1rem 0; background: var(--glass); border-radius: 0 0.5rem 0.5rem 0;
-      color: var(--muted); }
-    .markdown-body code {
-      background: rgba(255,255,255,0.08); padding: 0.15rem 0.4rem;
-      border-radius: 0.3rem; font-size: 0.88rem;
-      font-family: "Cascadia Code", "Fira Code", monospace; }
-    .markdown-body pre {
-      background: rgba(0,0,0,0.4); border: 1px solid var(--border);
-      border-radius: 0.6rem; padding: 1rem 1.2rem; overflow-x: auto;
-      margin: 1rem 0; }
-    .markdown-body pre code {
-      background: none; padding: 0; font-size: 0.85rem; line-height: 1.6; }
-    .markdown-body img { max-width: 100%; border-radius: 0.5rem; margin: 1rem 0; }
+
     .markdown-body table {
-      width: 100%; border-collapse: collapse; margin: 1rem 0;
-      font-size: 0.9rem; }
-    .markdown-body th, .markdown-body td {
-      padding: 0.5rem 0.8rem; border: 1px solid var(--border); text-align: left; }
-    .markdown-body th { background: var(--glass); font-weight: 600; }
-    .markdown-body hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
-    .markdown-body input[type="checkbox"] { margin-right: 0.4rem; accent-color: var(--accent); }
+      width: 100%;
+      margin: 20px 0;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-size: 14px;
+    }
+    .markdown-body th, .markdown-body td { padding: 10px 12px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: left; }
+    .markdown-body th:last-child, .markdown-body td:last-child { border-right: 0; }
+    .markdown-body tr:last-child td { border-bottom: 0; }
+    .markdown-body th { background: var(--surface-2); color: var(--text); }
 
-    /* ── Badges (common in READMEs) ── */
-    .markdown-body img[src*="shields.io"],
-    .markdown-body img[src*="badge"],
-    .markdown-body img[src*="img.shields"] {
-      display: inline-block; margin: 0.2rem 0.2rem; border-radius: 0.2rem;
-      vertical-align: middle; }
+    .markdown-body blockquote {
+      margin: 16px 0;
+      padding: 12px 16px;
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      color: var(--text-2);
+    }
+    .markdown-body code {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--surface-2);
+      padding: 2px 5px;
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-size: 0.88em;
+    }
+    .markdown-body pre {
+      position: relative;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #080a0d;
+      padding: 16px;
+      overflow-x: auto;
+    }
+    [data-theme="light"] .markdown-body pre { background: #11151a; }
+    .markdown-body pre code { border: 0; background: transparent; padding: 0; color: #dce6ef; }
+    .markdown-body img { max-width: 100%; height: auto; border-radius: 6px; }
+    .markdown-body hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
 
-    /* ── Footer ── */
-    footer { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.8rem;
-             border-top: 1px solid var(--border); }
-    footer a { color: var(--accent); text-decoration: none; }
+    .copy-button {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid #303946;
+      border-radius: 5px;
+      background: #151a21;
+      color: #b9c4cf;
+      font-size: 11px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 120ms ease, color 120ms ease;
+    }
+    .markdown-body pre:hover .copy-button, .copy-button:focus-visible { opacity: 1; }
+
+    .search-modal {
+      width: min(560px, calc(100vw - 32px));
+      max-width: none;
+      margin: min(18vh, 160px) auto 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+    }
+    .search-modal::backdrop { background: rgba(0, 0, 0, 0.58); backdrop-filter: blur(8px); }
+    .search-dialog {
+      width: min(560px, calc(100vw - 32px));
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
+    }
+    .search-dialog input {
+      width: 100%;
+      height: 48px;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      padding: 0 16px;
+      outline: 0;
+    }
+    .search-results { max-height: 320px; overflow-y: auto; padding: 6px; }
+    .search-result { display: block; width: 100%; border: 0; border-radius: 6px; background: transparent; text-align: left; padding: 9px 10px; color: var(--text-2); cursor: pointer; }
+    .search-result:hover, .search-result.active { background: var(--accent-wash); color: var(--text); }
+
+    .mobile-menu { display: none; }
+    .menu-glyph { width: 16px; height: 12px; display: grid; align-content: space-between; }
+    .menu-glyph::before, .menu-glyph::after, .menu-glyph span { content: ""; height: 2px; border-radius: 2px; background: currentColor; }
+    .menu-glyph span { display: block; }
+    .theme-glyph { width: 14px; height: 14px; border: 1.5px solid currentColor; border-radius: 50%; position: relative; }
+    .theme-glyph::after { content: ""; position: absolute; width: 7px; height: 14px; right: -1.5px; top: -1.5px; border-radius: 0 8px 8px 0; background: currentColor; }
+
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: minmax(0, 820px); }
+      .sidebar { position: fixed; left: 0; z-index: 200; width: var(--sidebar-w); transform: translateX(-100%); transition: transform 180ms ease; box-shadow: 16px 0 40px rgba(0,0,0,0.24); }
+      .sidebar.open { transform: translateX(0); }
+      .main { padding: 32px 28px 72px; }
+      .mobile-menu { display: grid; }
+      .search-button { width: 34px; justify-content: center; }
+      .search-button span, .search-button kbd { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      :root { --header-h: 52px; }
+      .topbar { padding: 0 12px; }
+      .brand-name { font-size: 14px; }
+      .topbar-link span { display: none; }
+      .topbar-link { width: 34px; justify-content: center; }
+      .main { padding: 24px 16px 64px; }
+      .markdown-body { font-size: 15px; }
+      .markdown-body h1 { font-size: 32px; }
+      .markdown-body h2 { font-size: 22px; }
+      .markdown-body table { display: block; overflow-x: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <nav>
-    <a href="https://rajwanyair.github.io/">rajwanyair.github.io</a>
-    <span class="sep">/</span>
-    <span class="repo-name" id="repoName">…</span>
-    <span class="spacer"></span>
-    <a class="btn" id="ghLink" href="#" target="_blank" rel="noopener">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      GitHub
+  <header class="topbar">
+    <button class="icon-button mobile-menu" id="menuButton" type="button" aria-label="Open documentation navigation" aria-controls="sidebar"><span class="menu-glyph"><span></span></span></button>
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name" id="repoName">ExplorerLens<span>.io</span></span>
     </a>
-  </nav>
-
-  <div class="content">
-    <div class="loading" id="loading">Loading README…</div>
-    <div class="error" id="error" hidden>
-      <h2>No README found</h2>
-      <p>This project doesn't have a README.md in its root.</p>
+    <div class="topbar-actions">
+      <button class="search-button" id="searchButton" type="button" aria-label="Search documentation">
+        <span>Search</span><kbd>Ctrl K</kbd>
+      </button>
+      <button class="icon-button" id="themeButton" type="button" aria-label="Switch color theme" title="Switch theme"><span class="theme-glyph" aria-hidden="true"></span></button>
+      <a class="topbar-link" id="ghLink" href="https://github.com/RajwanYair/ExplorerLens.io" target="_blank" rel="noopener" aria-label="Open repository on GitHub">
+        <span>GitHub</span>
+      </a>
     </div>
-    <article class="markdown-body" id="readme" hidden></article>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
+      <div class="sidebar-label">On this page</div>
+      <nav><ul class="toc" id="toc"></ul></nav>
+    </aside>
+
+    <main class="main">
+      <div class="loading" id="loading">Loading documentation…</div>
+      <div class="error" id="error" hidden>
+        <h2>Documentation unavailable</h2>
+        <p>The repository README could not be loaded.</p>
+      </div>
+      <article class="markdown-body" id="readme" hidden></article>
+    </main>
   </div>
 
-  <footer>
-    <a href="https://rajwanyair.github.io/">← All Projects</a>
-  </footer>
+  <dialog class="search-modal" id="searchModal" aria-label="Search documentation">
+    <div class="search-dialog">
+      <input id="searchInput" type="search" placeholder="Search this documentation" autocomplete="off" aria-label="Search text">
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
   <script>
     (function () {
-      // Derive repo name from URL path: /RepoName/ → RepoName
-      const parts = location.pathname.replace(/\/+$/, "").split("/");
-      const repo = parts[parts.length - 1] || parts[parts.length - 2] || "project";
+      const repo = "ExplorerLens.io";
+      const repoUrl = "https://github.com/RajwanYair/" + repo;
+      const readme = document.getElementById("readme");
+      const toc = document.getElementById("toc");
+      const sidebar = document.getElementById("sidebar");
+      const searchModal = document.getElementById("searchModal");
+      const searchInput = document.getElementById("searchInput");
+      const searchResults = document.getElementById("searchResults");
 
-      document.title = repo;
-      document.getElementById("repoName").textContent = repo;
-      document.getElementById("ghLink").href = "https://github.com/RajwanYair/" + repo;
+      document.title = "ExplorerLens.io Documentation";
+      document.getElementById("repoName").textContent = "ExplorerLens";
+      document.getElementById("repoName").innerHTML = "ExplorerLens<span>.io</span>";
+      document.getElementById("ghLink").href = repoUrl;
 
-      // Configure marked for GFM + syntax highlighting
       marked.setOptions({
         gfm: true,
         breaks: false,
         highlight: function (code, lang) {
-          if (lang && hljs.getLanguage(lang)) {
-            return hljs.highlight(code, { language: lang }).value;
-          }
+          if (lang && hljs.getLanguage(lang)) return hljs.highlight(code, { language: lang }).value;
           return hljs.highlightAuto(code).value;
-        },
+        }
       });
 
-      // Fetch README.md (relative path — works under /<repo>/ subpath)
-      fetch("./README.md")
-        .then(function (r) {
-          if (!r.ok) throw new Error(r.status);
-          return r.text();
-        })
-        .then(function (md) {
-          // Fix relative image paths that point to repo assets
-          // e.g., ![screenshot](docs/img.png) → works as-is (relative)
-          var html = marked.parse(md);
-          document.getElementById("loading").hidden = true;
-          var el = document.getElementById("readme");
-          el.innerHTML = html;
-          el.hidden = false;
+      const storedTheme = localStorage.getItem("explorerlens-docs-theme") || "dark";
+      document.documentElement.dataset.theme = storedTheme;
+      document.getElementById("themeButton").setAttribute("aria-label", storedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme");
 
-          // Apply highlight.js to any code blocks marked missed
-          el.querySelectorAll("pre code").forEach(function (block) {
-            hljs.highlightElement(block);
+      async function loadReadme() {
+        const candidates = ["./README.md", "../README.md", "https://raw.githubusercontent.com/RajwanYair/ExplorerLens.io/main/README.md"];
+        for (const candidate of candidates) {
+          try {
+            const response = await fetch(candidate);
+            if (!response.ok) continue;
+            return await response.text();
+          } catch (_) {}
+        }
+        throw new Error("README unavailable");
+      }
+
+      function fixRenderedLinks(root) {
+        root.querySelectorAll("a[href]").forEach(function (link) {
+          const href = link.getAttribute("href");
+          if (!href || /^[a-z]+:/i.test(href) || href.startsWith("#")) return;
+          if (href.startsWith("docs/assets/")) link.setAttribute("href", "./assets/" + href.slice("docs/assets/".length));
+          else if (href.startsWith("docs/")) link.setAttribute("href", "./" + href.slice("docs/".length));
+          else if (href.startsWith(".github/") || href.startsWith("build-scripts/") || href.startsWith("packaging/") || href.startsWith("Engine/") || href.startsWith("LENSShell/") || href.startsWith("LENSManager/") || href === "Dockerfile") {
+            link.setAttribute("href", repoUrl + "/blob/main/" + href);
+            link.setAttribute("target", "_blank");
+            link.setAttribute("rel", "noopener");
+          }
+        });
+        root.querySelectorAll("img[src^='docs/assets/']").forEach(function (image) {
+          image.src = "./assets/" + image.getAttribute("src").slice("docs/assets/".length);
+        });
+      }
+
+      function slugify(text) {
+        return text.toLowerCase().trim().replace(/[^\w\- ]+/g, "").replace(/\s+/g, "-");
+      }
+
+      function buildNavigation(root) {
+        const headings = Array.from(root.querySelectorAll("h1, h2, h3")).filter(function (heading) {
+          return heading.textContent.trim().length > 0;
+        });
+        toc.replaceChildren();
+
+        headings.forEach(function (heading, index) {
+          const slug = heading.id || slugify(heading.textContent) || "section-" + index;
+          heading.id = slug;
+          if (heading.tagName === "H1") return;
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = "#" + slug;
+          link.textContent = heading.textContent;
+          link.dataset.level = heading.tagName === "H3" ? "3" : "2";
+          link.addEventListener("click", function () { sidebar.classList.remove("open"); });
+          item.appendChild(link);
+          toc.appendChild(item);
+        });
+
+        const tocLinks = Array.from(toc.querySelectorAll("a"));
+        if ("IntersectionObserver" in window) {
+          const observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (!entry.isIntersecting) return;
+              tocLinks.forEach(function (link) { link.classList.toggle("active", link.getAttribute("href") === "#" + entry.target.id); });
+            });
+          }, { rootMargin: "-72px 0px -72% 0px", threshold: 0.01 });
+          headings.forEach(function (heading) { observer.observe(heading); });
+        }
+
+        root.querySelectorAll("pre").forEach(function (pre) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "copy-button";
+          button.textContent = "Copy";
+          button.addEventListener("click", async function () {
+            try {
+              await navigator.clipboard.writeText(pre.textContent);
+            } catch (_) {
+              const selection = window.getSelection();
+              const range = document.createRange();
+              range.selectNodeContents(pre);
+              selection.removeAllRanges();
+              selection.addRange(range);
+              document.execCommand("copy");
+              selection.removeAllRanges();
+            }
+            button.textContent = "Copied";
+            setTimeout(function () { button.textContent = "Copy"; }, 1400);
           });
+          pre.appendChild(button);
+        });
+      }
+
+      function openSearch() {
+        if (!searchModal.open) searchModal.showModal();
+        searchInput.value = "";
+        renderSearchResults("");
+        requestAnimationFrame(function () { searchInput.focus(); });
+      }
+
+      function closeSearch() {
+        if (searchModal.open) searchModal.close();
+        document.getElementById("searchButton").focus();
+      }
+
+      function renderSearchResults(query) {
+        const text = query.trim().toLowerCase();
+        const sections = Array.from(readme.querySelectorAll("h1, h2, h3")).filter(function (heading) {
+          return !text || heading.textContent.toLowerCase().includes(text);
+        }).slice(0, 12);
+        searchResults.replaceChildren();
+        if (!sections.length) {
+          const empty = document.createElement("div");
+          empty.className = "search-result";
+          empty.textContent = "No matching section";
+          searchResults.appendChild(empty);
+          return;
+        }
+        sections.forEach(function (heading) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "search-result";
+          button.textContent = heading.textContent;
+          button.addEventListener("click", function () {
+            closeSearch();
+            heading.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          searchResults.appendChild(button);
+        });
+      }
+
+      document.getElementById("themeButton").addEventListener("click", function () {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("explorerlens-docs-theme", next);
+        this.setAttribute("aria-label", next === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      });
+      document.getElementById("searchButton").addEventListener("click", openSearch);
+      document.getElementById("menuButton").addEventListener("click", function () { sidebar.classList.toggle("open"); });
+      searchInput.addEventListener("input", function () { renderSearchResults(searchInput.value); });
+      searchModal.addEventListener("click", function (event) { if (event.target === searchModal) closeSearch(); });
+      document.addEventListener("keydown", function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openSearch(); }
+        if (event.key === "Escape" && searchModal.open) closeSearch();
+      });
+
+      loadReadme()
+        .then(function (md) {
+          document.getElementById("loading").hidden = true;
+          readme.innerHTML = marked.parse(md);
+          readme.hidden = false;
+          fixRenderedLinks(readme);
+          buildNavigation(readme);
+          readme.querySelectorAll("pre code").forEach(function (block) { hljs.highlightElement(block); });
         })
         .catch(function () {
           document.getElementById("loading").hidden = true;
