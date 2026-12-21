@@ -220,15 +220,27 @@ runs:
           $releaseDir = "$webpBuildDir/Release"
           New-Item -ItemType Directory -Force $releaseDir | Out-Null
           # libwebp outputs to build-cmake/Release/ already — just verify
-          foreach ($lib in @('libwebp.lib','libsharpyuv.lib')) {
+          $aliasDestinations = @{
+            'libwebp.lib' = @(
+              (Join-Path $releaseDir 'libwebp.lib'),
+              'external/image-libs/libwebp-1.5.0-build/build-vs/Release/webp.lib',
+              'SDK/lib/webp.lib'
+            )
+            'libsharpyuv.lib' = @(
+              (Join-Path $releaseDir 'libsharpyuv.lib'),
+              'external/image-libs/libwebp-1.5.0-build/build-vs/Release/sharpyuv.lib',
+              'SDK/lib/sharpyuv.lib'
+            )
+          }
+          foreach ($lib in $aliasDestinations.Keys) {
             $src = Get-ChildItem $webpBuildDir -Recurse -Filter $lib | Select-Object -First 1
             if ($src) {
-              $dest = Join-Path $releaseDir $lib
-              # Avoid "Cannot overwrite item with itself" when src is already in Release/
-              if ($src.FullName -ne (Resolve-Path $dest -ErrorAction SilentlyContinue).Path) {
+              foreach ($dest in $aliasDestinations[$lib]) {
+                $destDir = Split-Path $dest -Parent
+                New-Item -ItemType Directory -Force $destDir | Out-Null
                 Copy-Item $src.FullName $dest -Force
+                Write-Host "  Staged: $dest ($([int]($src.Length/1KB)) KB)" -ForegroundColor Green
               }
-              Write-Host "  Built: $dest ($([int]($src.Length/1KB)) KB)" -ForegroundColor Green
             } else {
               Write-Host "  ::warning::$lib not found in libwebp build output"
             }
