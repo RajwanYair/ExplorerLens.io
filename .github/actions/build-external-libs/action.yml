@@ -129,8 +129,9 @@ runs:
 
             $destLib = [System.IO.Path]::GetFullPath($libs.lz4)
             $destDir = Split-Path -Parent $destLib
+            $lz4InstallDir = Join-Path $lz4Src 'install'
+            Remove-Item -Path $lz4InstallDir -Recurse -Force -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force $destDir | Out-Null
-            Remove-Item -Path $destLib -Force -ErrorAction SilentlyContinue
             Copy-Item -Path $tempLib -Destination $destLib -Force
             if (-not (Test-Path $destLib)) { throw "Failed to stage LZ4 archive: $destLib" }
             Write-Host "  Built: $destLib ($([int]((Get-Item $destLib).Length/1KB)) KB)" -ForegroundColor Green
