@@ -3,8 +3,6 @@
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -15,9 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 # Regression thresholds (from .github/standards/performance-benchmarks.md):
-#   +20% median latency   → warning (non-blocking)
-#   -15% batch throughput → BLOCKS merge
-#   +30% memory peak      → warning (non-blocking)
+#   +15% latency           -> BLOCKS merge
+#   -10% batch throughput   -> BLOCKS merge
 
 env:
   # Opt into Node.js 24 for all actions (avoids Node 20 deprecation warnings)
@@ -52,7 +49,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup MSVC
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -66,13 +63,12 @@ jobs:
 
       - name: Build external libraries
         uses: ./.github/actions/build-external-libs
-        continue-on-error: true  # Benchmark link may fail; non-blocking
 
       - name: Configure CMake (ci-release preset)
         shell: pwsh
         # EngineBenchmark uses the Engine's custom PerformanceProfiler, not google/benchmark.
         # No vcpkg toolchain needed — external libs are tracked in git.
-        run: cmake --preset ci-release
+        run: cmake --preset ci-release -DUSE_SCCACHE=OFF
 
       - name: Build Benchmark Target
         shell: pwsh
@@ -88,22 +84,83 @@ jobs:
           )
           $benchExe = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $benchExe) {
-            Write-Host "::warning::EngineBenchmark.exe not found — skipping performance check"
-            exit 0
+            throw 'EngineBenchmark.exe was not produced; performance thresholds cannot be evaluated.'
           }
-          New-Item -ItemType Directory -Force "$env:TEMP\perf" | Out-Null
-          # EngineBenchmark uses custom PerformanceProfiler, not google/benchmark JSON.
-          # Run it and capture output; JSON threshold check is skipped if no JSON produced.
-          & $benchExe 2>&1 | Tee-Object -FilePath "$env:TEMP\perf\bench-output.txt"
-          Copy-Item "$env:TEMP\perf\bench-output.txt" "build-logs\perf-results.txt" -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force "$env:TEMP\perf", 'build-logs' | Out-Null
+
+          # EngineBenchmark emits a human-readable report. Normalize its measured
+          # latency and throughput lines into the JSON consumed by the gate below.
+          $output = @(& $benchExe 2>&1)
+          $exitCode = $LASTEXITCODE
+          $output | Tee-Object -FilePath "$env:TEMP\perf\bench-output.txt"
+          if ($exitCode -ne 0) {
+            throw "EngineBenchmark failed with exit code $exitCode"
+          }
+
+          $benchmarks = @()
+          $section = ''
+          foreach ($line in $output) {
+            $text = [string]$line
+            if ($text -match 'Benchmark 1: Single Thumbnail Generation') {
+              $section = 'single'
+              continue
+            }
+            if ($text -match 'Benchmark 2: Cache Hit Performance') {
+              $section = 'cache'
+              continue
+            }
+            if ($text -match 'Benchmark 3: Batch Generation') {
+              $section = 'batch'
+              continue
+            }
+
+            if ($section -eq 'single' -and $text -match '^\s*(?<name>.+?)\s+\[OK\]\s+(?<ms>\d+(?:\.\d+)?)\s+ms\s*$') {
+              $extension = [System.IO.Path]::GetExtension($matches.name.Trim()).ToLowerInvariant()
+              $format = switch ($extension) {
+                '.jpg'  { 'JPEG' }
+                '.jpeg' { 'JPEG' }
+                '.png'  { 'PNG' }
+                '.webp' { 'WebP' }
+                '.avif' { 'AVIF' }
+                '.jxl'  { 'JXLOSSLESS' }
+                default { 'Unknown' }
+              }
+              $benchmarks += [ordered]@{
+                name      = "BM_SingleDecode_$format"
+                real_time = [double]$matches.ms * 1000000
+              }
+            } elseif ($section -eq 'cache' -and $text -match '^\s*Cache hit #\d+\s+\[OK\]\s+(?<ms>\d+(?:\.\d+)?)\s+ms\s*$') {
+              $benchmarks += [ordered]@{
+                name      = 'BM_CacheHit_SubMs'
+                real_time = [double]$matches.ms * 1000000
+              }
+            } elseif ($section -eq 'batch' -and $text -match '^\s*Throughput:\s*(?<ips>\d+(?:\.\d+)?)\s+images/sec\s*$') {
+              $benchmarks += [ordered]@{
+                name             = 'BM_BatchDecode_Mixed'
+                items_per_second = [double]$matches.ips
+              }
+            }
+          }
+          $singleCount = @($benchmarks | Where-Object { $_.name -match '^BM_SingleDecode_' }).Count
+          $batchCount = @($benchmarks | Where-Object { $_.name -eq 'BM_BatchDecode_Mixed' }).Count
+          if ($singleCount -eq 0 -or $batchCount -eq 0) {
+            throw "EngineBenchmark did not produce required measurements (single=$singleCount, batch=$batchCount)."
+          }
+
+          $results = [ordered]@{
+            benchmarks = $benchmarks
+          }
+          $json = $results | ConvertTo-Json -Depth 5
+          $json | Set-Content "$env:TEMP\perf\results.json" -Encoding UTF8
+          $json | Set-Content 'build-logs/perf-results.json' -Encoding UTF8
+          Copy-Item "$env:TEMP\perf\bench-output.txt" 'build-logs/perf-results.txt' -Force
 
       - name: Enforce Regression Thresholds
         shell: pwsh
         run: |
           $resultsPath = "$env:TEMP\perf\results.json"
           if (-not (Test-Path $resultsPath)) {
-            Write-Host "::notice::Benchmark did not produce JSON output — threshold check skipped (custom profiler format)"
-            exit 0
+            throw "Benchmark result JSON was not produced: $resultsPath"
           }
 
           $results  = Get-Content $resultsPath -Raw | ConvertFrom-Json
@@ -156,6 +213,7 @@ jobs:
           path: |
             build-logs/perf-results.txt
             build-logs/perf-results.json
+          if-no-files-found: error
           retention-days: 30
 
       - name: Compare Against Baseline (Sprint 27)
@@ -164,27 +222,27 @@ jobs:
           $baselinePath = "Engine/Tests/benchmarks/baseline.json"
           $resultsPath  = "build-logs/perf-results.json"
           if (-not (Test-Path $baselinePath)) {
-            Write-Host "::warning::baseline.json not found — skipping baseline comparison"
-            exit 0
+            throw "Performance baseline is missing: $baselinePath"
           }
           if (-not (Test-Path $resultsPath)) {
-            Write-Host "::warning::perf-results.json not found — skipping baseline comparison"
-            exit 0
+            throw "Benchmark results are missing: $resultsPath"
           }
 
           $baseline = Get-Content $baselinePath -Raw | ConvertFrom-Json
           $results  = Get-Content $resultsPath  -Raw | ConvertFrom-Json
 
-          $blockPct = [double]$baseline.thresholds.latency_block_pct
+          $blockPct = [double]$env:THRESHOLD_LATENCY_PCT
           $warnPct  = [double]$baseline.thresholds.latency_warn_pct
-          $tputPct  = [double]$baseline.thresholds.throughput_block_pct
+          $tputPct  = [double]$env:THRESHOLD_THROUGHPUT_PCT
 
           $failures = @()
           $warnings = @()
+          $matched = 0
 
           foreach ($baseEntry in $baseline.benchmarks) {
             $match = $results.benchmarks | Where-Object { $_.name -eq $baseEntry.name } | Select-Object -First 1
             if (-not $match) { continue }
+            $matched++
 
             if ($baseEntry.category -eq "batch" -and $match.PSObject.Properties['items_per_second']) {
               $measured = [double]$match.items_per_second
@@ -210,5 +268,8 @@ jobs:
           if ($failures.Count -gt 0) {
             foreach ($f in $failures) { Write-Host "::error::$f" }
             exit 1
+          }
+          if ($matched -eq 0) {
+            throw 'No benchmark results matched the checked-in performance baseline.'
           }
           Write-Host "Baseline comparison PASSED — no regressions detected" -ForegroundColor Green

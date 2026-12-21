@@ -66,26 +66,53 @@ jobs:
 
       - name: Setup MSVC (latest available on runner)
         # No toolset pin: auto-picks newest VS on runner (v143 now; v145 when GH provides VS2026)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
       # ── sccache — compiler cache for faster CI rebuilds ──────
       - name: Setup sccache
-        uses: mozilla-actions/sccache-action@v0.0.7
+        id: sccache
+        continue-on-error: true
+        uses: mozilla-actions/sccache-action@054db53350805f83040bf3e6e9b8cf5a139aa7c9 # v0.0.7
+
+      - name: Check sccache server
+        id: sccache_check
+        if: steps.sccache.outcome == 'success'
+        shell: pwsh
+        run: |
+          $sccache = Get-Command sccache -ErrorAction SilentlyContinue
+          if (-not $sccache) {
+            Write-Host 'sccache is unavailable; using direct compiler invocation.' -ForegroundColor Yellow
+            'available=false' >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          & $sccache.Source --show-stats
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host 'sccache server is unavailable; using direct compiler invocation.' -ForegroundColor Yellow
+            'available=false' >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          'available=true' >> $env:GITHUB_OUTPUT
 
       - name: Configure sccache environment
+        if: steps.sccache_check.outputs.available == 'true'
         shell: pwsh
         run: |
           echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> $env:GITHUB_ENV
           echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> $env:GITHUB_ENV
-          echo "SCCACHE_GHA_ENABLED=true" >> $env:GITHUB_ENV
+          echo "SCCACHE_GHA_ENABLED=on" >> $env:GITHUB_ENV
+
+      - name: Use direct compiler fallback
+        if: steps.sccache.outcome != 'success' || steps.sccache_check.outputs.available != 'true'
+        shell: pwsh
+        run: Write-Host 'Compiler cache unavailable; CMake will invoke MSVC directly.' -ForegroundColor Yellow
 
       - name: Cache external libraries
         uses: actions/cache@v4
         with:
           path: external/
-          key: external-libs-${{ hashFiles('build-scripts/external-libs/**') }}
+          key: external-libs-${{ hashFiles('build-scripts/external-libs/**', '.github/actions/build-external-libs/action.yml') }}
           restore-keys: |
             external-libs-
 
@@ -102,7 +129,6 @@ jobs:
 
       - name: Build external libraries
         uses: ./.github/actions/build-external-libs
-        continue-on-error: true  # static lib — no link step; external .lib only needed for EngineTests
 
       - name: Verify Ninja
         shell: pwsh
@@ -117,12 +143,11 @@ jobs:
         shell: pwsh
         run: |
           $sw = [System.Diagnostics.Stopwatch]::StartNew()
-          cmake --preset ${{ matrix.preset }}
+          cmake --preset ${{ matrix.preset }} -DUSE_SCCACHE=OFF
           $sw.Stop()
           Write-Host "::notice::Configure took $($sw.Elapsed.TotalSeconds.ToString('F1'))s"
 
-      # Build only the Engine static library first — this is the required artifact.
-      # EngineTests compilation errors must not block CI for the core library.
+      # Build the Engine static library before the test target.
       - name: Build Engine Library
         shell: pwsh
         run: |
@@ -131,21 +156,17 @@ jobs:
           $sw.Stop()
           Write-Host "::notice::Engine build took $($sw.Elapsed.TotalSeconds.ToString('F1'))s"
 
-      # Build tests separately — compilation errors are non-fatal for CI gate.
-      # EngineTests.cpp is ~22K lines and may have MSVC version-specific issues.
-      - name: Build Engine Tests (non-blocking)
+      - name: Build Engine Tests
         id: build-tests
-        continue-on-error: true
         run: |
           cmake --build --preset ${{ matrix.build_preset }} -j ${{ runner.os == 'Windows' && '4' || '2' }}
           if ($LASTEXITCODE -ne 0) {
-            Write-Host "::warning::Some targets failed to compile — test results may be incomplete."
+            throw "EngineTests build failed with exit code $LASTEXITCODE"
           }
         shell: pwsh
 
       - name: Run Tests
         id: run-tests
-        continue-on-error: true  # test failures are informational; don't block CI gate on Engine lib success
         if: matrix.config == 'Release' && steps.build-tests.outcome == 'success'
         shell: pwsh
         run: |
@@ -154,7 +175,7 @@ jobs:
           $sw.Stop()
           Write-Host "::notice::Tests took $($sw.Elapsed.TotalSeconds.ToString('F1'))s"
           if ($LASTEXITCODE -ne 0) {
-            Write-Host "::warning::Some unit tests failed on CI — see ctest output above."
+            throw "CTest reported $LASTEXITCODE failure(s)."
           }
 
       - name: Upload Engine Artifact
@@ -165,7 +186,7 @@ jobs:
           path: |
             build/lib/*.lib
             build/bin/*.exe
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
   # ============================================================================
@@ -176,9 +197,6 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     needs: engine
-    # Shell build requires ALL external libs; CI currently builds only a subset.
-    # Allow failure until full external lib CI support is implemented.
-    continue-on-error: true
 
     env:
       GIT_CONFIG_COUNT: 1
@@ -196,9 +214,17 @@ jobs:
         with:
           submodules: false
 
+      - name: Cache external libraries
+        uses: actions/cache@v4
+        with:
+          path: external/
+          key: external-libs-${{ hashFiles('build-scripts/external-libs/**', '.github/actions/build-external-libs/action.yml') }}
+          restore-keys: |
+            external-libs-
+
       - name: Setup MSVC (latest available on runner)
         # No toolset pin: auto-picks newest VS on runner (v143 now; v145 when GH provides VS2026)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -220,6 +246,9 @@ jobs:
             $staged++
           }
           Write-Host "Staged $staged external .lib files into build/lib/" -ForegroundColor Cyan
+          if ($staged -eq 0) {
+            throw 'No external library artifacts were available for the Shell build.'
+          }
 
       # Derive PlatformToolset from the MSVC toolset on the runner.
       # vcxproj files use v145 (local dev — VS 2026), but CI runners have v143 (VS 2022).
@@ -233,19 +262,41 @@ jobs:
             /p:Platform=x64 `
             /p:PlatformToolset=$toolset `
             /m /v:minimal
+          if ($LASTEXITCODE -ne 0) {
+            throw "MSBuild failed with exit code $LASTEXITCODE"
+          }
 
-      - name: Verify DLL Size
-        if: success()
+      - name: Verify required Shell and Manager binaries
         shell: pwsh
         run: |
-          $dll = Get-Item "x64/Release/LENSShell.dll" -ErrorAction SilentlyContinue
-          if ($dll) {
-            $sizeKB = [math]::Round($dll.Length / 1KB)
-            Write-Host "LENSShell.dll: ${sizeKB} KB" -ForegroundColor Cyan
-            if ($sizeKB -gt 5000) {
-              Write-Warning "DLL size exceeds 5MB budget: ${sizeKB} KB"
-            }
+          $dllCandidates = @(
+            'x64\Release\LENSShell.dll',
+            'x64\Release\LENSShell\LENSShell.dll',
+            'build\bin\LENSShell.dll',
+            'build\bin\Release\LENSShell.dll'
+          )
+          $dll = $dllCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $dll) {
+            throw 'Required LENSShell.dll was not produced by MSBuild.'
           }
+          $sizeKB = [math]::Round((Get-Item $dll).Length / 1KB)
+          Write-Host "LENSShell.dll: $dll (${sizeKB} KB)" -ForegroundColor Cyan
+          if ($sizeKB -gt 5000) {
+            Write-Warning "DLL size exceeds 5MB budget: ${sizeKB} KB"
+          }
+
+          $managerCandidates = @(
+            'x64\Release\LENSManager.exe',
+            'x64\Release\LENSManager\LENSManager.exe',
+            'build\bin\LENSManager.exe',
+            'build\bin\Release\LENSManager.exe'
+          )
+          $manager = $managerCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $manager) {
+            throw 'Required LENSManager.exe was not produced by MSBuild.'
+          }
+
+          Write-Host "LENSManager.exe: $manager" -ForegroundColor Green
 
       - name: Upload Shell DLL
         if: success()
@@ -255,7 +306,7 @@ jobs:
           path: |
             x64/Release/LENSShell.dll
             x64/Release/LENSManager.exe
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
   # NOTE: Code coverage is handled by coverage.yml; static analysis by code-quality.yml.
   # Those dedicated workflows avoid duplication and run only when needed.

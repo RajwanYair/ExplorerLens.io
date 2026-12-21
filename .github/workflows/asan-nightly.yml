@@ -22,6 +22,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 concurrency:
   group: asan-nightly-${{ github.ref }}
   cancel-in-progress: true
@@ -33,7 +36,6 @@ jobs:
     timeout-minutes: 75
 
     env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       # ASAN options for Windows: symbolise, dump leaks, no halt_on_error so
       # multiple failures in one run can be aggregated.
       ASAN_OPTIONS: >-
@@ -43,7 +45,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
           persist-credentials: false
 
       - name: Configure git safe.directory
@@ -61,23 +63,31 @@ jobs:
       - name: Configure (CMake + ASAN)
         shell: pwsh
         run: |
-          cmake --preset default-release `
+          cmake --preset ci-release `
+            -DUSE_SCCACHE=OFF `
             -DLENS_ENABLE_ASAN=ON `
             -DCMAKE_CXX_FLAGS_RELEASE="/O1 /Ob1 /DNDEBUG /fsanitize=address /Zi"
 
       - name: Build Engine tests under ASAN
         shell: pwsh
-        run: cmake --build --preset default-release --target EngineTests
+        run: cmake --build --preset ci-release --target EngineTests
 
       - name: Run EngineTests under ASAN
         id: run
         shell: pwsh
         continue-on-error: true
         run: |
-          & build\bin\EngineTests.exe 2>&1 | Tee-Object -FilePath asan-output.log
-          "exit=$LASTEXITCODE" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          $output = @(& build\bin\EngineTests.exe 2>&1)
+          $exitCode = $LASTEXITCODE
+          $output | Tee-Object -FilePath asan-output.log
+          "exit=$exitCode" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if ($exitCode -ne 0) {
+            Write-Error "EngineTests failed under ASAN with exit code $exitCode"
+            exit $exitCode
+          }
 
       - name: Summarise ASAN findings
+        if: always()
         shell: pwsh
         run: |
           $log = Get-Content asan-output.log -Raw -ErrorAction SilentlyContinue
@@ -85,11 +95,15 @@ jobs:
           $errors   = [regex]::Matches($log, 'ERROR: AddressSanitizer').Count
           $leaks    = [regex]::Matches($log, 'detected memory leaks').Count
           $passed   = [regex]::Matches($log, 'TESTS PASSED').Count
+          $testExit = '${{ steps.run.outputs.exit }}'
           "## ASAN Nightly Results"                                 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "- ASAN ERROR occurrences: $errors"                       | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "- Leak reports:           $leaks"                        | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "- Passing test blocks:    $passed"                       | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-          if ($errors -gt 0) { Write-Error "ASAN reported $errors ERRORs"; exit 1 }
+          if ($testExit -ne '0' -or $errors -gt 0 -or $leaks -gt 0 -or $passed -eq 0) {
+            Write-Error "ASAN validation failed (exit=$testExit, errors=$errors, leaks=$leaks, passed=$passed)"
+            exit 1
+          }
 
       - name: Upload ASAN log
         if: always()

@@ -113,15 +113,21 @@ runs:
             Write-Host "  LZ4 cmake dir not found — compiling lz4.c directly" -ForegroundColor Cyan
             $lz4Obj = "$lz4Src/build-ci/obj"
             New-Item -ItemType Directory -Force $lz4Obj | Out-Null
-            $lz4Sources = Get-ChildItem "$lz4Src/lib" -Filter '*.c' -File | Select-Object -ExpandProperty FullName
-            & cl.exe /c /MD /O2 /Oi /Ob2 /DNDEBUG /W0 /I"$lz4Src/lib" $lz4Sources /Fo"$lz4Obj\"
-            if ($LASTEXITCODE -ne 0) { throw "cl.exe compilation failed for LZ4" }
-            $objs = Get-ChildItem $lz4Obj -Filter '*.obj' | Select-Object -ExpandProperty FullName
+            $lz4Sources = @(Get-ChildItem "$lz4Src/lib" -Filter '*.c' -File | Sort-Object Name)
+            $objs = @()
+            foreach ($source in $lz4Sources) {
+              $object = Join-Path $lz4Obj ($source.BaseName + '.obj')
+              & cl.exe /nologo /c /MD /O2 /Oi /Ob2 /DNDEBUG /W0 /I"$lz4Src/lib" "/Fo$object" $source.FullName
+              if ($LASTEXITCODE -ne 0) { throw "cl.exe compilation failed for LZ4 source: $($source.Name)" }
+              $objs += $object
+            }
+            if ($objs.Count -eq 0) { throw "No LZ4 source objects were produced" }
             $destLib = [System.IO.Path]::GetFullPath($libs.lz4)
             $destDir = Split-Path -Parent $destLib
             New-Item -ItemType Directory -Force $destDir | Out-Null
-            & lib.exe "/OUT:$destLib" $objs
-            if ($LASTEXITCODE -ne 0) { throw "lib.exe archive failed for LZ4" }
+            Remove-Item -Path $destLib -Force -ErrorAction SilentlyContinue
+            & lib.exe /nologo "/OUT:$destLib" $objs
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path $destLib)) { throw "lib.exe archive failed for LZ4: $destLib" }
             Write-Host "  Built: $destLib ($([int]((Get-Item $destLib).Length/1KB)) KB)" -ForegroundColor Green
           }
         }

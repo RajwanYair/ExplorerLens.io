@@ -155,7 +155,7 @@ jobs:
       # ── Build Engine (CMake) ───────────────────────────────────────────────
       - name: Configure CMake (ci-release preset)
         shell: pwsh
-        run: cmake --preset ci-release
+        run: cmake --preset ci-release -DUSE_SCCACHE=OFF
 
       # Build only the engine library (and CLI lib) as a required step.
       # EngineTests compilation errors must not block publishing production binaries.
