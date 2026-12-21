@@ -1,5 +1,5 @@
-#include "document_thumbnail.h"
 #include "StdAfx.h"
+#include "document_thumbnail.h"
 
 #include <atlbase.h>
 #include <gdiplus.h>

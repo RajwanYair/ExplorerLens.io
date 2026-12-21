@@ -2,8 +2,8 @@
 // EngineAdapter.cpp - Implementation of Engine adapter
 //==============================================================================
 
-#include "EngineAdapter.h"
 #include "StdAfx.h"
+#include "EngineAdapter.h"
 
 #include "../Engine/Decoders/AVIFDecoder.h"
 #include "../Engine/Decoders/ArchiveDecoder.h"

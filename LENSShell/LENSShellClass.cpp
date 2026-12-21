@@ -1,7 +1,7 @@
 // LENSShellClass.cpp : Implementation of CLENSShellApp and DLL registration.
 
-#include "LENSShellClass.h"
 #include "StdAfx.h"
+#include "LENSShellClass.h"
 
 #include <string>
 

@@ -1,5 +1,5 @@
-#include "font_preview.h"
 #include "StdAfx.h"
+#include "font_preview.h"
 
 #include <atlbase.h>
 #include <dwrite.h>

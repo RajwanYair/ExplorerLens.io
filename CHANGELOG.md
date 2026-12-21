@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Restored PCH-first include order in the Windows shell implementation after
+  a formatting pass moved local headers ahead of `StdAfx.h`.
 - Repaired persistent cache initialization and removed duplicate cache implementations.
 - Repaired ICC profile constants and status handling in the engine headers.
 - Removed stale test references to archived GPU implementations and restored
