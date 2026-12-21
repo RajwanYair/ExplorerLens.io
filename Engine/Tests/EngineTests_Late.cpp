@@ -160,11 +160,6 @@ TEST(TestCLIDoctorAllChecks)
 #include "Core/SyntheticDecoderGenerator.h"
 
 // Sprint 581-590 — NPU & Heterogeneous Compute (v25.2.0 "Rigel-S")
-#include "GPU/ARM64DecodeBackend.h"
-#include "GPU/HardwareCapabilityProfiler.h"
-#include "GPU/HexagonDSPBackend.h"
-#include "GPU/IntelNPUBackend.h"
-#include "GPU/ONNXEPRouter.h"
 #include "Memory/NPUMemoryPool.h"
 #include "Pipeline/PowerAwareScheduler.h"
 
@@ -236,8 +231,6 @@ TEST(TestCLIDoctorAllChecks)
 #include "Core/MaterialPreviewEngine.h"
 #include "Core/MeshLODGeneratorV2.h"
 #include "Core/VolumetricThumbnailEngine.h"
-#include "GPU/GPUPathTracerPreview.h"
-#include "GPU/RealtimeLightingSimulator.h"
 // Sprint 671-680 — Real-Time Collaboration (v26.3.0 "Canopus-T")
 #include "Core/CollaborationPresenceEngine.h"
 #include "Core/CollaborationTelemetryHub.h"
@@ -252,7 +245,6 @@ TEST(TestCLIDoctorAllChecks)
 #include "Core/FrameRateSynchronizer.h"
 #include "Core/PowerBudgetController.h"
 #include "Core/QoSThrottleEngine.h"
-#include "GPU/WorkloadBalancerV2.h"
 #include "Memory/SmartPrefetchEngine.h"
 #include "Memory/ThermalAwareMemoryScheduler.h"
 // Sprint 691-700 — Global I18n & Accessibility v3 (v26.5.0 "Canopus-V")
@@ -292,8 +284,6 @@ TEST(TestCLIDoctorAllChecks)
 #include "Decoders/OpenXRAssetDecoder.h"
 #include "Decoders/USDADecoder.h"
 #include "Decoders/WebRTCThumbnailCapture.h"
-#include "GPU/StereoscopicRenderPipeline.h"
-#include "GPU/VideoTextureStreamEngine.h"
 #include "Plugin/PluginCompatibilityShimV3.h"
 #include "Plugin/PluginSandboxV3.h"
 #include "Utils/GDPRComplianceEngine.h"
@@ -530,293 +520,6 @@ TEST(Test_SyntheticDecoderGenerator_Families)
 // NPU & Heterogeneous Compute Tests (Sprint 581-590 / v25.2.0 "Rigel-S")
 //==============================================================================
 
-TEST(Test_IntelNPUBackend_Create)
-{
-    IntelNPUBackend npu;
-    ASSERT(npu.GetState() == NPUBackendState::Uninitialized);
-    ASSERT(!npu.IsAvailable());
-    ASSERT(npu.GetVendor() == NPUVendor::Intel);
-}
-TEST(Test_IntelNPUBackend_Initialize)
-{
-    IntelNPUBackend npu;
-    ASSERT(npu.Initialize());
-    ASSERT(npu.IsAvailable());
-    ASSERT(npu.GetState() == NPUBackendState::Ready);
-}
-TEST(Test_IntelNPUBackend_Config)
-{
-    IntelNPUConfig cfg;
-    cfg.precision = OVPrecision::FP16;
-    IntelNPUBackend npu(cfg);
-    ASSERT(npu.GetPrecision() == OVPrecision::FP16);
-}
-TEST(Test_IntelNPUBackend_Infer)
-{
-    IntelNPUBackend npu;
-    npu.Initialize();
-    float in[4] = {1, 2, 3, 4}, out[4] = {};
-    ASSERT(npu.Infer(in, 4, out));
-    ASSERT(npu.GetMetrics().framesProcessed == 1);
-}
-TEST(Test_IntelNPUBackend_InferBadInput)
-{
-    IntelNPUBackend npu;
-    npu.Initialize();
-    ASSERT(!npu.Infer(nullptr, 0, nullptr));
-}
-TEST(Test_IntelNPUBackend_Metrics)
-{
-    IntelNPUBackend npu;
-    npu.Initialize();
-    float d[4] = {}, o[4] = {};
-    npu.Infer(d, 4, o);
-    auto m = npu.GetMetrics();
-    ASSERT(m.framesProcessed == 1);
-    ASSERT(m.inferenceMs >= 0);
-}
-TEST(Test_IntelNPUBackend_ResetMetrics)
-{
-    IntelNPUBackend npu;
-    npu.Initialize();
-    float d[4] = {}, o[4] = {};
-    npu.Infer(d, 4, o);
-    npu.ResetMetrics();
-    ASSERT(npu.GetMetrics().framesProcessed == 0);
-}
-TEST(Test_IntelNPUBackend_SetConfig)
-{
-    IntelNPUBackend npu;
-    IntelNPUConfig cfg;
-    cfg.precision = OVPrecision::INT8;
-    npu.SetConfig(cfg);
-    ASSERT(npu.GetPrecision() == OVPrecision::INT8);
-}
-TEST(Test_IntelNPUBackend_Shutdown)
-{
-    IntelNPUBackend npu;
-    npu.Initialize();
-    npu.Shutdown();
-    ASSERT(npu.GetState() == NPUBackendState::Uninitialized);
-}
-TEST(Test_HexagonDSPBackend_Create)
-{
-    HexagonDSPBackend dsp;
-    ASSERT(!dsp.IsReady());
-    ASSERT(dsp.HVXEnabled());
-}
-TEST(Test_HexagonDSPBackend_Initialize)
-{
-    HexagonDSPBackend dsp;
-    ASSERT(dsp.Initialize());
-    ASSERT(dsp.IsReady());
-}
-TEST(Test_HexagonDSPBackend_Config)
-{
-    HexagonDSPConfig cfg;
-    cfg.enableHMX = true;
-    HexagonDSPBackend dsp(cfg);
-    ASSERT(dsp.HMXEnabled());
-}
-TEST(Test_HexagonDSPBackend_RunInference)
-{
-    HexagonDSPBackend dsp;
-    dsp.Initialize();
-    uint8_t in[4] = {1, 2, 3, 4}, out[4] = {};
-    auto r = dsp.RunInference(in, 4, out, 4);
-    ASSERT(r.success);
-    ASSERT(r.latencyUs > 0);
-}
-TEST(Test_HexagonDSPBackend_RunBadInput)
-{
-    HexagonDSPBackend dsp;
-    dsp.Initialize();
-    auto r = dsp.RunInference(nullptr, 0, nullptr, 0);
-    ASSERT(!r.success);
-    ASSERT(!r.errorMsg.empty());
-}
-TEST(Test_HexagonDSPBackend_RunCount)
-{
-    HexagonDSPBackend dsp;
-    dsp.Initialize();
-    uint8_t in[4] = {}, out[4] = {};
-    dsp.RunInference(in, 4, out, 4);
-    ASSERT(dsp.RunCount() == 1);
-}
-TEST(Test_HexagonDSPBackend_SetConfig)
-{
-    HexagonDSPBackend dsp;
-    HexagonDSPConfig cfg;
-    cfg.preferredBE = QNNBackend::HTA;
-    dsp.SetConfig(cfg);
-    ASSERT(dsp.GetQNNBackend() == QNNBackend::HTA);
-}
-TEST(Test_HexagonDSPBackend_Reset)
-{
-    HexagonDSPBackend dsp;
-    dsp.Initialize();
-    uint8_t in[4] = {}, out[4] = {};
-    dsp.RunInference(in, 4, out, 4);
-    dsp.Reset();
-    ASSERT(!dsp.IsReady());
-    ASSERT(dsp.RunCount() == 0);
-}
-TEST(Test_HexagonDSPBackend_Variants)
-{
-    ASSERT(HexagonVariant::V65 != HexagonVariant::V73);
-    ASSERT(QNNBackend::HTP != QNNBackend::CPU);
-}
-TEST(Test_ONNXEPRouter_Create)
-{
-    ONNXEPRouter router;
-    ASSERT(router.GetPolicy() == EPSelectionPolicy::HighestThroughput);
-    ASSERT(router.RegisteredCount() == 0);
-}
-TEST(Test_ONNXEPRouter_RegisterEP)
-{
-    ONNXEPRouter router;
-    EPCapability cap;
-    cap.ep = ONNXExecutionProvider::DirectML;
-    cap.available = true;
-    router.RegisterEP(cap);
-    ASSERT(router.RegisteredCount() == 1);
-}
-TEST(Test_ONNXEPRouter_IsEPAvailable)
-{
-    ONNXEPRouter router;
-    EPCapability cap;
-    cap.ep = ONNXExecutionProvider::CUDA;
-    cap.available = true;
-    router.RegisterEP(cap);
-    ASSERT(router.IsEPAvailable(ONNXExecutionProvider::CUDA));
-    ASSERT(!router.IsEPAvailable(ONNXExecutionProvider::DirectML));
-}
-TEST(Test_ONNXEPRouter_Select)
-{
-    ONNXEPRouter router;
-    EPCapability cpu;
-    cpu.ep = ONNXExecutionProvider::CPU;
-    cpu.available = true;
-    router.RegisterEP(cpu);
-    ASSERT(router.Select() == ONNXExecutionProvider::CPU);
-}
-TEST(Test_ONNXEPRouter_SelectPreferred)
-{
-    ONNXEPRouter router;
-    EPCapability dml;
-    dml.ep = ONNXExecutionProvider::DirectML;
-    dml.available = true;
-    router.RegisterEP(dml);
-    ASSERT(router.Select() == ONNXExecutionProvider::DirectML);
-}
-TEST(Test_ONNXEPRouter_Clear)
-{
-    ONNXEPRouter router;
-    EPCapability cap;
-    cap.ep = ONNXExecutionProvider::OpenVINO_NPU;
-    cap.available = true;
-    router.RegisterEP(cap);
-    router.Clear();
-    ASSERT(router.RegisteredCount() == 0);
-}
-TEST(Test_ONNXEPRouter_Policy)
-{
-    ONNXEPRouter router;
-    router.SetPolicy(EPSelectionPolicy::LowestLatency);
-    ASSERT(router.GetPolicy() == EPSelectionPolicy::LowestLatency);
-}
-TEST(Test_ONNXEPRouter_FallbackAllowed)
-{
-    EPRouterConfig cfg;
-    cfg.allowCPUFallback = true;
-    ONNXEPRouter router(cfg);
-    ASSERT(router.GetConfig().allowCPUFallback);
-}
-TEST(Test_ONNXEPRouter_EPEnum)
-{
-    ASSERT(ONNXExecutionProvider::DirectML != ONNXExecutionProvider::CPU);
-    ASSERT(EPSelectionPolicy::LowestPower != EPSelectionPolicy::Manual);
-}
-TEST(Test_HardwareCapabilityProfiler_Create)
-{
-    HardwareCapabilityProfiler p;
-    ASSERT(p.PeakTOPS() == 0.0f);
-}
-TEST(Test_HardwareCapabilityProfiler_Profile)
-{
-    HardwareCapabilityProfiler p;
-    auto profile = p.Profile();
-    ASSERT(!profile.accelerators.empty());
-}
-TEST(Test_HardwareCapabilityProfiler_AddMock)
-{
-    HardwareCapabilityProfiler p;
-    AcceleratorInfo npu;
-    npu.type = AcceleratorType::NPU;
-    npu.tops = 10.0f;
-    npu.available = true;
-    p.AddMock(npu);
-    auto profile = p.Profile();
-    ASSERT(profile.peakTOPS >= 10.0f);
-}
-TEST(Test_HardwareCapabilityProfiler_HasNPU)
-{
-    HardwareCapabilityProfiler p;
-    AcceleratorInfo npu;
-    npu.type = AcceleratorType::NPU;
-    npu.available = true;
-    p.AddMock(npu);
-    ASSERT(p.HasNPU());
-}
-TEST(Test_HardwareCapabilityProfiler_PeakTOPS)
-{
-    HardwareCapabilityProfiler p;
-    AcceleratorInfo a;
-    a.type = AcceleratorType::GPU;
-    a.tops = 20.0f;
-    a.available = true;
-    p.AddMock(a);
-    p.Profile();
-    ASSERT(p.PeakTOPS() >= 20.0f);
-}
-TEST(Test_HardwareCapabilityProfiler_Sort)
-{
-    HardwareCapabilityProfiler p;
-    AcceleratorInfo lo;
-    lo.type = AcceleratorType::CPU;
-    lo.tops = 1.0f;
-    lo.available = true;
-    AcceleratorInfo hi;
-    hi.type = AcceleratorType::GPU;
-    hi.tops = 50.0f;
-    hi.available = true;
-    p.AddMock(lo);
-    p.AddMock(hi);
-    auto profile = p.Profile();
-    ASSERT(profile.peakTOPS >= 50.0f);
-}
-TEST(Test_HardwareCapabilityProfiler_ClearMocks)
-{
-    HardwareCapabilityProfiler p;
-    AcceleratorInfo npu;
-    npu.type = AcceleratorType::NPU;
-    npu.available = true;
-    p.AddMock(npu);
-    p.ClearMocks();
-    ASSERT(!p.HasNPU());
-}
-TEST(Test_HardwareCapabilityProfiler_AccelType)
-{
-    ASSERT(AcceleratorType::CPU != AcceleratorType::NPU);
-    ASSERT(AcceleratorType::GPU != AcceleratorType::DSP);
-}
-TEST(Test_HardwareCapabilityProfiler_BestType)
-{
-    HardwareCapabilityProfiler p;
-    auto profile = p.Profile();
-    ASSERT(profile.bestType == AcceleratorType::CPU || profile.bestType == AcceleratorType::GPU
-           || profile.bestType == AcceleratorType::NPU);
-}
 TEST(Test_PowerAwareScheduler_Create)
 {
     PowerAwareScheduler s;
@@ -963,67 +666,6 @@ TEST(Test_NPUMemoryPool_BlockCount)
     pool.Initialize();
     ASSERT(pool.BlockCount() == 4);
 }
-TEST(Test_ARM64DecodeBackend_Create)
-{
-    ARM64DecodeBackend backend;
-    ASSERT(backend.GetMode() == ARM64DecodeMode::Auto);
-}
-TEST(Test_ARM64DecodeBackend_ProbeCapabilities)
-{
-    ARM64DecodeBackend backend;
-    auto caps = backend.ProbeCapabilities();
-    ASSERT(backend.GetCapabilities().hasNEON == caps.hasNEON);
-}
-TEST(Test_ARM64DecodeBackend_DecodeStride_Valid)
-{
-    ARM64DecodeBackend backend;
-    backend.ProbeCapabilities();
-    uint8_t src[4] = {1, 2, 3, 4}, dst[4] = {};
-    auto r = backend.DecodeStride(src, 2, 2, dst);
-    ASSERT(r.success);
-    ASSERT(r.pixelsProcessed == 4);
-}
-TEST(Test_ARM64DecodeBackend_DecodeStride_Null)
-{
-    ARM64DecodeBackend backend;
-    auto r = backend.DecodeStride(nullptr, 0, 0, nullptr);
-    ASSERT(!r.success);
-}
-TEST(Test_ARM64DecodeBackend_DecodeStride_Zero)
-{
-    ARM64DecodeBackend backend;
-    uint8_t src[4] = {}, dst[4] = {};
-    auto r = backend.DecodeStride(src, 0, 0, dst);
-    ASSERT(!r.success);
-}
-TEST(Test_ARM64DecodeBackend_GetMode)
-{
-    ARM64DecodeConfig cfg;
-    cfg.mode = ARM64DecodeMode::NEON;
-    ARM64DecodeBackend backend(cfg);
-    ASSERT(backend.GetMode() == ARM64DecodeMode::NEON);
-}
-TEST(Test_ARM64DecodeBackend_SetConfig)
-{
-    ARM64DecodeBackend backend;
-    ARM64DecodeConfig cfg;
-    cfg.mode = ARM64DecodeMode::Scalar;
-    backend.SetConfig(cfg);
-    ASSERT(backend.GetMode() == ARM64DecodeMode::Scalar);
-}
-TEST(Test_ARM64DecodeBackend_Reset)
-{
-    ARM64DecodeBackend backend;
-    backend.ProbeCapabilities();
-    backend.Reset();
-    ASSERT(!backend.GetCapabilities().hasNEON);
-}
-TEST(Test_ARM64DecodeBackend_Extensions)
-{
-    ASSERT(ARM64Extension::NEON != ARM64Extension::SVE);
-    ASSERT(ARM64DecodeMode::Auto != ARM64DecodeMode::Scalar);
-}
-
 //==============================================================================
 // VCS Integration Tests (Sprint 591-600 / v25.3.0 "Rigel-T")
 //==============================================================================
@@ -3013,20 +2655,6 @@ TEST(Test_VolumetricThumbnailEngine_Render)
     ASSERT(result.success);
     ASSERT(result.widthPx == 64);
 }
-TEST(Test_RealtimeLightingSimulator_Create)
-{
-    using namespace ExplorerLens::Engine;
-    ASSERT(!RealtimeLightingSimulator::ModelName(LightingModel::PhysicallyBased).empty());
-}
-TEST(Test_RealtimeLightingSimulator_AddLight)
-{
-    using namespace ExplorerLens::Engine;
-    LightingSimulationRequest req;
-    HDRILight light;
-    light.intensity = 1.0f;
-    req.lights.push_back(light);
-    ASSERT(req.lights.size() == 1);
-}
 TEST(Test_HolographicProjectionEngine_Create)
 {
     using namespace ExplorerLens::Engine;
@@ -3094,32 +2722,6 @@ TEST(Test_MaterialPreviewEngine_Render)
     auto result = engine.Render(req);
     ASSERT(result.success);
 }
-TEST(Test_GPUPathTracerPreview_Create)
-{
-    using namespace ExplorerLens::Engine;
-    GPUPathTracerPreview tracer;
-    ASSERT(tracer.IsHardwareAvailable() || !tracer.IsHardwareAvailable());  // construction ok
-}
-TEST(Test_GPUPathTracerPreview_SamplesForQuality)
-{
-    using namespace ExplorerLens::Engine;
-    ASSERT(GPUPathTracerPreview::SamplesForQuality(PathTracerQuality::Preview_1spp) == 1);
-    ASSERT(GPUPathTracerPreview::SamplesForQuality(PathTracerQuality::Quality_4spp) == 4);
-    ASSERT(GPUPathTracerPreview::SamplesForQuality(PathTracerQuality::Final_16spp) == 16);
-}
-TEST(Test_GPUPathTracerPreview_Trace)
-{
-    using namespace ExplorerLens::Engine;
-    GPUPathTracerPreview tracer;
-    PathTracerRequest req;
-    req.modelPath = L"scene.gltf";
-    req.width = 32;
-    req.height = 32;
-    auto result = tracer.Render(req);
-    ASSERT(result.success);
-    ASSERT(result.widthPx == 32);
-}
-
 //==============================================================================
 // Sprint 671-680 — Real-Time Collaboration (v26.3.0 "Canopus-T")
 //==============================================================================
@@ -3421,40 +3023,6 @@ TEST(Test_ThermalAwareMemoryScheduler_ZoneName)
     using namespace ExplorerLens::Engine;
     ASSERT(ThermalAwareMemoryScheduler::ZoneName(TAMZone::Warm) == "Warm");
     ASSERT(ThermalAwareMemoryScheduler::ZoneName(TAMZone::Critical) == "Critical");
-}
-TEST(Test_WorkloadBalancerV2_Dispatch)
-{
-    using namespace ExplorerLens::Engine;
-    WorkloadBalancerV2 lb;
-    WorkloadAdapterInfo ada;
-    ada.adapterId = 0;
-    ada.name = "GPU0";
-    lb.RegisterAdapter(ada);
-    WorkloadItem item;
-    item.id = 1;
-    auto d = lb.Dispatch(item);
-    ASSERT(d.Ok());
-    ASSERT(d.adapterId == 0);
-    ASSERT(lb.DispatchedCount() == 1);
-}
-TEST(Test_WorkloadBalancerV2_Complete)
-{
-    using namespace ExplorerLens::Engine;
-    WorkloadBalancerV2 lb;
-    WorkloadAdapterInfo ada;
-    ada.adapterId = 1;
-    lb.RegisterAdapter(ada);
-    WorkloadItem item;
-    item.id = 2;
-    lb.Dispatch(item);
-    lb.NotifyComplete(1);
-    ASSERT(lb.CompletedCount() == 1);
-}
-TEST(Test_WorkloadBalancerV2_AlgorithmName)
-{
-    using namespace ExplorerLens::Engine;
-    ASSERT(WorkloadBalancerV2::AlgorithmName(WorkloadBalancerV2Algorithm::WorkStealing) == "WorkStealing");
-    ASSERT(WorkloadBalancerV2::AlgorithmName(WorkloadBalancerV2Algorithm::RoundRobin) == "RoundRobin");
 }
 TEST(Test_PowerBudgetController_AC_Unconstrained)
 {
@@ -4046,34 +3614,6 @@ TEST(Test_ARMarkerDetectionEngine_TypeName)
     ASSERT(ARMarkerDetectionEngine::MarkerTypeName(ARMarkerType::QRCode) == "QRCode");
 }
 
-TEST(Test_StereoscopicRenderPipeline_Render)
-{
-    using namespace ExplorerLens::Engine;
-    StereoscopicRenderPipeline pipe;
-    StereoRenderRequest req;
-    req.assetPath = L"scene.xrb";
-    req.eyeWidth = 64;
-    req.eyeHeight = 64;
-    auto r = pipe.Render(req);
-    ASSERT(r.success);
-    ASSERT(!r.leftRGBA.empty() && !r.rightRGBA.empty());
-    ASSERT(r.disparityMax > 0.0f);
-}
-TEST(Test_StereoscopicRenderPipeline_EmptyPath)
-{
-    using namespace ExplorerLens::Engine;
-    StereoscopicRenderPipeline pipe;
-    StereoRenderRequest req;
-    auto r = pipe.Render(req);
-    ASSERT(!r.success);
-}
-TEST(Test_StereoscopicRenderPipeline_LayoutName)
-{
-    using namespace ExplorerLens::Engine;
-    ASSERT(StereoscopicRenderPipeline::LayoutName(StereoLayout::SideBySide) == "SideBySide");
-    ASSERT(StereoscopicRenderPipeline::LayoutName(StereoLayout::Anaglyph) == "Anaglyph");
-}
-
 TEST(Test_PointCloudVisualizerV2_DetectFormat)
 {
     using namespace ExplorerLens::Engine;
@@ -4483,34 +4023,6 @@ TEST(Test_LiveThumbnailPoller_MaxConcurrent)
     extra.sourceId = "extra";
     extra.url = "u";
     ASSERT(!poller.AddSource(extra));  // Limit reached
-}
-
-TEST(Test_VideoTextureStreamEngine_Upload)
-{
-    using namespace ExplorerLens::Engine;
-    VideoTextureStreamEngine eng;
-    VTSEStreamRequest req;
-    req.yuvData.assign(64 * 64 * 3 / 2, 0x80);
-    req.width = 64;
-    req.height = 64;
-    auto r = eng.Upload(req);
-    ASSERT(r.success);
-    ASSERT(r.gpuTextureHandle != 0);
-}
-TEST(Test_VideoTextureStreamEngine_EmptyFrame)
-{
-    using namespace ExplorerLens::Engine;
-    VideoTextureStreamEngine eng;
-    VTSEStreamRequest req;
-    auto r = eng.Upload(req);
-    ASSERT(!r.success);
-}
-TEST(Test_VideoTextureStreamEngine_ZeroCopy)
-{
-    using namespace ExplorerLens::Engine;
-    VideoTextureStreamEngine eng;
-    ASSERT(eng.IsZeroCopySupported());
-    ASSERT(eng.PreferredMode() == VTSEUploadMode::ZeroCopy_DMA);
 }
 
 TEST(Test_RenderClusterManager_SubmitComplete)

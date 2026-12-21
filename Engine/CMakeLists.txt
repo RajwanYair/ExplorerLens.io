@@ -555,6 +555,7 @@ set(ENGINE_HEADERS
     # Sprint 481-490 — AI-Native Thumbnailing v2 (v24.0.0 "Altair")
 
     # GPU rendering and compute
+    GPU/ARM64DecodeBackend.h
     GPU/D3D11Renderer.h
     GPU/GDIRenderer.h
     GPU/GPUFallbackChain.h
@@ -2355,6 +2356,7 @@ if(ENGINE_SOURCES)
                 d3d12
                 dxgi
                 windowscodecs
+                windows.data.pdf
                 shlwapi
                 bcrypt          # For minizip-ng crypto
                 crypt32         # For minizip-ng crypto and signatures
