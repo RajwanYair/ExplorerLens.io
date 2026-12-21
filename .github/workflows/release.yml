@@ -571,7 +571,7 @@ jobs:
         run: |
           # upload-artifact@v4 preserves subdirectory structure (release-staging/)
           # Required binaries must be present before the release action runs.
-          for name in LENSShell.dll LENSManager.exe; do
+          for name in LENSShell.dll LENSManager.exe lens.exe; do
             source=$(find dist/binaries-staging/ -type f -name "$name" -print -quit)
             if [[ -z "$source" ]]; then
               echo "Required release binary is missing: $name" >&2
@@ -581,7 +581,7 @@ jobs:
           done
           find dist/binaries-staging/ -type f \( -name "*.dll" -o -name "*.exe" \) \
             ! -name LENSShell.dll ! -name LENSManager.exe -exec cp -f {} dist/ \;
-          ls -lh dist/LENSShell.dll dist/LENSManager.exe
+          ls -lh dist/LENSShell.dll dist/LENSManager.exe dist/lens.exe
 
       - name: Extract CHANGELOG section for this version
         id: changelog
@@ -617,6 +617,7 @@ jobs:
             dist/ExplorerLens-*.msi
             dist/LENSShell.dll
             dist/LENSManager.exe
+            dist/lens.exe
             dist/SHA256SUMS.txt
             dist/ExplorerLens-*-SBOM.json
             dist/verification-report-*.json
@@ -657,7 +658,7 @@ jobs:
       - name: Flatten required binaries
         shell: bash
         run: |
-          for name in LENSShell.dll LENSManager.exe; do
+          for name in LENSShell.dll LENSManager.exe lens.exe; do
             source=$(find dist/binaries-staging/ -type f -name "$name" -print -quit)
             if [[ -z "$source" ]]; then
               echo "Required verification binary is missing: $name" >&2
@@ -685,6 +686,7 @@ jobs:
             "verification-report-${VERSION}.json"
             "LENSShell.dll"
             "LENSManager.exe"
+            "lens.exe"
           )
           for f in "${required_files[@]}"; do
             [[ ! -f "dist/$f" ]] && ERRORS+=("Missing required artifact: $f")
@@ -692,7 +694,7 @@ jobs:
 
           # 2. Required production binaries must be packaged in the ZIP.
           if [[ -f "dist/ExplorerLens-${VERSION}-x64.zip" ]]; then
-            for member in LENSShell.dll LENSManager.exe; do
+            for member in LENSShell.dll LENSManager.exe lens.exe; do
               if ! unzip -l "dist/ExplorerLens-${VERSION}-x64.zip" | grep -qE "(^|/)${member}$"; then
                 ERRORS+=("ZIP does not contain required binary: $member")
               fi
@@ -711,7 +713,7 @@ jobs:
                 ERRORS+=("Checksum target missing: $filename")
               fi
             done < SHA256SUMS.txt
-            for filename in "ExplorerLens-${VERSION}-x64.zip" "ExplorerLens-${VERSION}-x64.msi" LENSShell.dll LENSManager.exe; do
+            for filename in "ExplorerLens-${VERSION}-x64.zip" "ExplorerLens-${VERSION}-x64.msi" LENSShell.dll LENSManager.exe lens.exe; do
               grep -qE "[[:space:]]${filename}$" SHA256SUMS.txt || \
                 ERRORS+=("Checksum entry missing: $filename")
             done
@@ -719,16 +721,17 @@ jobs:
           fi
 
           # 4. GitHub Release must expose every required asset.
-          if RELEASE_JSON=$(gh release view "v${VERSION}" --json tagName,assets 2>&1); then
+          if RELEASE_JSON=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VERSION}" --jq '{tagName:.tag_name,assets:.assets}' 2>&1); then
             ASSET_COUNT=$(echo "$RELEASE_JSON" | python3 -c \
               "import sys,json; print(len(json.load(sys.stdin).get('assets',[])))")
-            [[ "$ASSET_COUNT" -lt 7 ]] && \
-              ERRORS+=("Release has only $ASSET_COUNT assets (expected at least 7 required assets)")
+            [[ "$ASSET_COUNT" -lt 8 ]] && \
+              ERRORS+=("Release has only $ASSET_COUNT assets (expected at least 8 required assets)")
             for asset in \
                 "ExplorerLens-${VERSION}-x64.zip" \
                 "ExplorerLens-${VERSION}-x64.msi" \
                 LENSShell.dll \
                 LENSManager.exe \
+                lens.exe \
                 SHA256SUMS.txt \
                 "ExplorerLens-${VERSION}-SBOM.json" \
                 "verification-report-${VERSION}.json"; do
