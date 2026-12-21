@@ -153,9 +153,22 @@ HRESULT PDFDecoder::RenderWithWindowsDataPdf(const wchar_t* filePath, uint32_t w
     hr = d3dDevice.As(&dxgiDevice);
     if (FAILED(hr)) return hr;
 
-    // 2. Create IPdfRendererNative from windows.data.pdf.interop.h
+    // 2. Create IPdfRendererNative through the Windows.Data.Pdf system DLL.
+    // This avoids requiring a private SDK import library in shell/MSBuild releases.
+    using PdfCreateRendererFn = HRESULT(WINAPI*)(IDXGIDevice*, IPdfRendererNative**);
+    HMODULE pdfModule = LoadLibraryExW(L"Windows.Data.Pdf.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!pdfModule) return HRESULT_FROM_WIN32(GetLastError());
+
+    auto createRenderer = reinterpret_cast<PdfCreateRendererFn>(
+        GetProcAddress(pdfModule, "PdfCreateRenderer"));
+    if (!createRenderer) {
+        FreeLibrary(pdfModule);
+        return HRESULT_FROM_WIN32(GetLastError());
+    }
+
     ComPtr<IPdfRendererNative> pdfRenderer;
-    hr = PdfCreateRenderer(dxgiDevice.Get(), &pdfRenderer);
+    hr = createRenderer(dxgiDevice.Get(), &pdfRenderer);
+    FreeLibrary(pdfModule);
     if (FAILED(hr)) return hr;
 
     // 3. Open the PDF file as an IStream
