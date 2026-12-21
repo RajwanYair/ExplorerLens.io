@@ -23,6 +23,29 @@ runs:
 
         $missing = $libs.GetEnumerator() | Where-Object { -not (Test-Path $_.Value) } | ForEach-Object { $_.Key }
 
+        # Normalize cache-hit WebP names because MSBuild expects webp.lib/sharpyuv.lib
+        # while CMake and NMake emit libwebp.lib/libsharpyuv.lib.
+        $cachedWebp = 'external/image-libs/libwebp-1.5.0-build/build-cmake/Release/libwebp.lib'
+        $cachedSharpyuv = 'external/image-libs/libwebp-1.5.0-build/build-cmake/Release/libsharpyuv.lib'
+        if (Test-Path $cachedWebp) {
+          @(
+            'external/image-libs/libwebp-1.5.0-build/build-vs/Release/webp.lib',
+            'SDK/lib/webp.lib'
+          ) | ForEach-Object {
+            New-Item -ItemType Directory -Force (Split-Path $_ -Parent) | Out-Null
+            Copy-Item $cachedWebp $_ -Force
+          }
+        }
+        if (Test-Path $cachedSharpyuv) {
+          @(
+            'external/image-libs/libwebp-1.5.0-build/build-vs/Release/sharpyuv.lib',
+            'SDK/lib/sharpyuv.lib'
+          ) | ForEach-Object {
+            New-Item -ItemType Directory -Force (Split-Path $_ -Parent) | Out-Null
+            Copy-Item $cachedSharpyuv $_ -Force
+          }
+        }
+
         if ($missing.Count -eq 0) {
           Write-Host "All external libs present (cache hit)" -ForegroundColor Green
           exit 0
