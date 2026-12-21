@@ -21,6 +21,7 @@ build-result.txt
 # VS Code user-specific (machine-local IntelliSense and secrets)
 .vscode/c_cpp_properties.json
 .vscode/mcp.json
+.github/workflows/.kubeconfig
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
