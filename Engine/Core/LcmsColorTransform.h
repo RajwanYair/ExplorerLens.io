@@ -39,7 +39,7 @@ namespace ExplorerLens::Engine {
 
 enum class LcmsTransformStatus : std::uint8_t {
     OK                 = 0,   ///< Transform applied successfully
-    PASSTHROUGH        = 1,   ///< Source profile is sRGB — no transform needed
+    SRGB_PASSTHROUGH   = 1,   ///< Source profile is sRGB — no transform needed
     LCMS_NOT_LINKED    = 2,   ///< lcms2 headers not found at compile time
     NULL_PIXELS        = 3,   ///< Pixel buffer pointer is null
     NULL_PROFILE       = 4,   ///< ICC profile bytes are null or empty

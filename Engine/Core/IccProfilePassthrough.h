@@ -78,6 +78,8 @@ enum class IccColorSpaceId : std::uint8_t {
     OTHER         = 8,  ///< Present but unrecognised
 };
 
+inline constexpr std::size_t kIccMinProfileBytes = 128u;
+
 // ---------------------------------------------------------------------------
 // IccProfileData — the passthrough payload emitted by each decoder
 // ---------------------------------------------------------------------------
@@ -89,7 +91,7 @@ struct IccProfileData final {
     [[nodiscard]] bool IsValid() const noexcept
     {
         return status == IccPassthroughStatus::OK &&
-               profileBytes.size() >= kMinProfileBytes;
+               profileBytes.size() >= kIccMinProfileBytes;
     }
 
     [[nodiscard]] bool IsEmpty() const noexcept { return profileBytes.empty(); }
@@ -108,7 +110,7 @@ public:
     IccProfilePassthrough() = delete;
 
     /// Minimum valid ICC profile size (ICC.1 header = 128 bytes)
-    static constexpr std::size_t kMinProfileBytes = 128u;
+    static constexpr std::size_t kMinProfileBytes = kIccMinProfileBytes;
 
     /// Maximum accepted profile size (16 MB — pathological profiles rejected)
     static constexpr std::size_t kMaxProfileBytes = 16u * 1024u * 1024u;
