@@ -4,22 +4,25 @@
 # TRIGGER:   git tag vX.Y.Z && git push origin main --tags
 # PURPOSE:   Build all binaries → package → generate checksums → publish GitHub Release
 #
-# ARTIFACTS PUBLISHED ON EVERY VERSION TAG:
+# REQUIRED ARTIFACTS PUBLISHED ON EVERY VERSION TAG:
 #   LENSShell.dll          Windows Shell Extension (COM IThumbnailProvider)
 #   LENSManager.exe        WTL Configuration GUI
-#   lens.exe               CLI tool (when present in build output)
 #   ExplorerLens-X.Y.Z-x64.msi    Signed installer (WiX)
 #   ExplorerLens-X.Y.Z-x64.zip    Portable archive with all binaries
 #   SHA256SUMS.txt         Checksums for all artifacts
 #   ExplorerLens-SBOM.json CycloneDX SBOM
 #   verification-report.json  Build quality report
+# The CLI is required in the portable archive. WinUI is optional and is only
+# retained when its project exists in the repository.
 #
-# Release is created as DRAFT. Merge to auto-publish or manually approve.
+# Release is created as DRAFT and must be manually approved for publication.
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: Release
 
 on:
+  schedule:
+    - cron: "0 9 * * 1"  # Mondays 09:00 UTC
   push:
     tags:
       - "v*.*.*"
@@ -124,7 +127,7 @@ jobs:
       # Brings cl.exe, link.exe, msbuild.exe, lib.exe, rc.exe, mt.exe on PATH.
       # No toolset pin: auto-selects latest VS installed on runner (currently v143).
       - name: Setup MSVC (latest available on runner)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: amd64
 
@@ -132,12 +135,8 @@ jobs:
       # Pre-built .lib files are never committed to git — they corrupt across
       # MSVC toolset versions. Source trees live in external/; built with
       # /MD /O2 (no /GL) so output is compatible with any toolset version.
-      # continue-on-error: libs that require complex toolchains (JXL, MuPDF, HEIF, AVIF)
-      # cannot be built from source in GitHub-hosted CI in reasonable time.
-      # LENSShell.dll will be absent from the CI release when these libs are missing.
       - name: Build external libraries
         uses: ./.github/actions/build-external-libs
-        continue-on-error: true  # complex decoders (JXL/MuPDF) require local build toolchain
 
       - name: Verify toolchain
         shell: pwsh
@@ -164,16 +163,10 @@ jobs:
         shell: pwsh
         run: cmake --build --preset ci-release --target ExplorerLensEngine -j 8
 
-      # Build EngineTests separately — compilation errors here are non-fatal for
-      # the release. Tests failures are tracked as separate issues, not release blockers.
-      - name: Build Engine Tests (non-blocking)
+      # Build EngineTests as a required release gate.
+      - name: Build Engine Tests
         shell: pwsh
-        continue-on-error: true
-        run: |
-          cmake --build --preset ci-release --target EngineTests -j 8
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host "::warning::EngineTests compilation had errors — tests will be skipped. Production release binaries are unaffected."
-          }
+        run: cmake --build --preset ci-release --target EngineTests -j 8
 
       # ── Build Shell Extension + Manager (MSBuild) ──────────────────────────
       - name: Restore NuGet packages (WTL + dependencies)
@@ -201,7 +194,6 @@ jobs:
       - name: Build LENSShell.dll + LENSManager.exe (MSBuild)
         id: msbuild
         shell: pwsh
-        continue-on-error: true
         run: |
           $toolset = if ($env:VCToolsVersion -match '^14\.5') { 'v145' } else { 'v143' }
           Write-Host "Using PlatformToolset: $toolset (VCToolsVersion: $env:VCToolsVersion)" -ForegroundColor Cyan
@@ -215,38 +207,37 @@ jobs:
             /m /v:minimal
 
           if ($LASTEXITCODE -ne 0) {
-            Write-Host "::warning::MSBuild LENSShell.sln failed. This may be due to missing external library .lib files in CI. See build-external-libs action for details."
+            throw "MSBuild LENSShell.sln failed with exit code $LASTEXITCODE"
           }
 
-      # Note: LENSShell.dll requires 15+ complex external libs (MuPDF, libjxl, libheif,
-      # libavif, dav1d, etc.) that cannot be built from source in GitHub-hosted CI in
-      # reasonable time. CI releases contain Engine artifacts; full shell extension
-      # binaries require a local build with the complete toolchain.
-      - name: Verify LENSShell.dll (optional in CI)
+      - name: Verify required Windows binaries
         shell: pwsh
         run: |
-          $candidates = @(
+          $shellCandidates = @(
             'x64\Release\LENSShell.dll',
             'x64\Release\LENSShell\LENSShell.dll',
             'build\bin\LENSShell.dll',
             'build\bin\Release\LENSShell.dll',
             'build\Release\LENSShell.dll'
           )
-          $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $found) {
-            Write-Host "::warning::LENSShell.dll not produced in CI — complex external libs (MuPDF/JXL/HEIF/AVIF) require local build. Release will contain Engine artifacts only."
-            # Record diagnostic info for release notes
-            @{
-              version      = "${{ steps.version.outputs.version }}"
-              msbuild_ok   = "${{ steps.msbuild.outcome }}"
-              toolset      = $env:VCToolsVersion
-              libs_staged  = (Get-ChildItem build/lib/ -Filter '*.lib' -ErrorAction SilentlyContinue).Count
-              missing_libs = @('liblz4_static.lib','jxl.lib','heif.lib','de265.lib','avif.lib','dav1d.lib','libmupdf.lib','openjp2.lib','freetype.lib') |
-                Where-Object { -not (Test-Path "build/lib/$_") }
-            } | ConvertTo-Json | Out-File "build-diagnostics.json"
-          } else {
-            Write-Host "✓ LENSShell.dll: $found" -ForegroundColor Green
+          $shellPath = $shellCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $shellPath) {
+            throw 'Required LENSShell.dll was not produced by MSBuild.'
           }
+          Write-Host "LENSShell.dll: $shellPath" -ForegroundColor Green
+
+          $managerCandidates = @(
+            'x64\Release\LENSManager.exe',
+            'x64\Release\LENSManager\LENSManager.exe',
+            'build\bin\LENSManager.exe',
+            'build\bin\Release\LENSManager.exe',
+            'build\Release\LENSManager.exe'
+          )
+          $managerPath = $managerCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $managerPath) {
+            throw 'Required LENSManager.exe was not produced by MSBuild.'
+          }
+          Write-Host "LENSManager.exe: $managerPath" -ForegroundColor Green
 
       # ── Build WinUI Manager (if project present) ───────────────────────────
       - name: Build Manager.WinUI.exe (if available)
@@ -261,8 +252,7 @@ jobs:
             if ($LASTEXITCODE -eq 0) {
               Write-Host "✓ Manager.WinUI.exe built" -ForegroundColor Green
             } else {
-              Write-Host "::warning::Manager.WinUI build failed (non-fatal)" -ForegroundColor Yellow
-              exit 0
+              throw "Manager.WinUI build failed with exit code $LASTEXITCODE"
             }
           } else {
             Write-Host "No WinUI .csproj found — skipping Manager.WinUI.exe" -ForegroundColor Yellow
@@ -274,18 +264,22 @@ jobs:
         run: |
           cmake --build --preset ci-release --target LensCLI -j 8
           if ($LASTEXITCODE -eq 0) {
+            $lensCandidates = @(
+              'build\bin\lens.exe',
+              'build\bin\Release\lens.exe',
+              'src\cli\Release\lens.exe'
+            )
+            if (-not ($lensCandidates | Where-Object { Test-Path $_ })) {
+              throw 'LensCLI completed successfully but lens.exe was not produced.'
+            }
             Write-Host "✓ lens.exe built" -ForegroundColor Green
           } else {
-            Write-Host "::warning::LensCLI build failed — lens.exe will not be in release (non-fatal)" -ForegroundColor Yellow
-            exit 0
+            throw "LensCLI build failed with exit code $LASTEXITCODE"
           }
 
       # ── Run unit tests ─────────────────────────────────────────────────────
-      # Test failures are warnings, not release blockers — production binaries ship
-      # regardless. A separate CI matrix run enforces the zero-failure test gate.
-      - name: Run Engine Tests (non-blocking)
+      - name: Run Engine Tests
         shell: pwsh
-        continue-on-error: true
         run: |
           $testExe = Get-ChildItem build -Recurse -Filter "EngineTests.exe" -ErrorAction SilentlyContinue |
                      Select-Object -First 1
@@ -293,10 +287,10 @@ jobs:
             Write-Host "Running: $($testExe.FullName)" -ForegroundColor Cyan
             & $testExe.FullName
             if ($LASTEXITCODE -ne 0) {
-              Write-Host "::warning::$LASTEXITCODE test failure(s) detected — release proceeding. Investigate via the CI matrix workflow."
+              throw "$LASTEXITCODE EngineTests failure(s) detected."
             }
           } else {
-            Write-Host "EngineTests.exe not found — compilation may have failed, skipping tests."
+            throw 'EngineTests.exe was not produced; release tests cannot run.'
           }
 
       # ── Collect all build outputs ──────────────────────────────────────────
@@ -331,6 +325,12 @@ jobs:
             }
           }
 
+          foreach ($required in @('LENSShell.dll', 'LENSManager.exe', 'lens.exe')) {
+            if ($required -notin $found) {
+              throw "Required release binary was not found: $required"
+            }
+          }
+
           # Support files
           foreach ($f in @('README.md','LICENSE','CHANGELOG.md')) {
             if (Test-Path $f) { Copy-Item $f "$stage\" -Force }
@@ -349,19 +349,20 @@ jobs:
       - name: Build MSI installer
         id: msi
         shell: pwsh
-        continue-on-error: true  # wix/Build-Installer.ps1 failures leave $LASTEXITCODE != 0 after try/catch; continue-on-error prevents fatal job failure
         run: |
           $version = "${{ steps.version.outputs.version }}"
           $msiName = "ExplorerLens-$version-x64.msi"
           $rootDir  = $PWD.Path
+          $msi = $null
 
           # Use the packaging script — it sets -define BuildDir=. correctly
           try {
             & .\packaging\Build-Installer.ps1 -Version $version -Configuration Release
+            if ($LASTEXITCODE -ne 0) { throw "Build-Installer.ps1 exited with code $LASTEXITCODE" }
             $msi = Get-ChildItem -Path packaging\output -Filter "*.msi" -ErrorAction SilentlyContinue |
                    Sort-Object LastWriteTime -Descending | Select-Object -First 1
           } catch {
-            Write-Host "::warning::Build-Installer.ps1 failed: $($_.Exception.Message)" -ForegroundColor Yellow
+            Write-Host "Build-Installer.ps1 failed: $($_.Exception.Message)" -ForegroundColor Yellow
           }
 
           # Fallback: wix build directly from the root if script failed
@@ -375,9 +376,10 @@ jobs:
                 -define "Version=$version" `
                 -define "HasLensCLI=$hasLensCLI" `
                 -arch x64
+              if ($LASTEXITCODE -ne 0) { throw "wix build exited with code $LASTEXITCODE" }
               $msi = Get-Item "packaging\output\$msiName" -ErrorAction SilentlyContinue
             } catch {
-              Write-Host "::warning::Direct wix build also failed: $($_.Exception.Message)" -ForegroundColor Yellow
+              Write-Host "Direct wix build also failed: $($_.Exception.Message)" -ForegroundColor Yellow
             }
           }
 
@@ -387,9 +389,7 @@ jobs:
             echo "msi-path=$msiName" >> $env:GITHUB_OUTPUT
             echo "msi-name=$msiName" >> $env:GITHUB_OUTPUT
           } else {
-            Write-Host "::warning::MSI not produced — ZIP portable archive is the primary artifact" -ForegroundColor Yellow
-            echo "msi-path=" >> $env:GITHUB_OUTPUT
-            echo "msi-name=" >> $env:GITHUB_OUTPUT
+            throw "Required MSI was not produced: $msiName"
           }
 
       # ── Create ZIP archive ─────────────────────────────────────────────────
@@ -399,6 +399,7 @@ jobs:
           $zipName = "${{ steps.version.outputs.zip-name }}"
           $stage   = "${{ steps.collect.outputs.staging-dir }}"
           Compress-Archive -Path "$stage\*" -DestinationPath $zipName -Force
+          if (-not (Test-Path -LiteralPath $zipName)) { throw "ZIP was not produced: $zipName" }
           Write-Host "✓ ZIP: $zipName  ($('{0:N0}' -f (Get-Item $zipName).Length) bytes)" -ForegroundColor Green
 
       # ── Generate SHA256 checksums ──────────────────────────────────────────
@@ -406,8 +407,14 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ steps.version.outputs.version }}"
-          $artifacts = Get-ChildItem -File | Where-Object {
-            $_.Extension -in '.zip','.msi','.msix','.exe','.dll'
+          $stage = "${{ steps.collect.outputs.staging-dir }}"
+          $artifacts = @(
+            (Get-ChildItem -File | Where-Object { $_.Extension -in '.zip','.msi','.msix' })
+            (Get-ChildItem -LiteralPath $stage -File | Where-Object { $_.Name -in @('LENSShell.dll','LENSManager.exe','lens.exe','Manager.WinUI.exe') })
+          )
+          $required = @("ExplorerLens-$version-x64.zip", "ExplorerLens-$version-x64.msi", 'LENSShell.dll', 'LENSManager.exe')
+          foreach ($name in $required) {
+            if (-not ($artifacts | Where-Object Name -eq $name)) { throw "Cannot checksum missing required artifact: $name" }
           }
           $lines = @("# ExplorerLens $version — SHA256 Checksums", "# Generated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss UTC')", "")
           foreach ($f in $artifacts) {
@@ -444,6 +451,8 @@ jobs:
               components = @()
             } | ConvertTo-Json -Depth 10 | Set-Content $sbomPath -Encoding UTF8
           }
+          if (-not (Test-Path -LiteralPath $sbomPath)) { throw "SBOM was not produced: $sbomPath" }
+          Get-Content -LiteralPath $sbomPath -Raw | ConvertFrom-Json | Out-Null
           Write-Host "✓ SBOM: $sbomPath" -ForegroundColor Green
 
       # ── Build verification report ──────────────────────────────────────────
@@ -469,6 +478,7 @@ jobs:
             runner      = $env:RUNNER_OS
             artifacts   = $artifacts
           } | ConvertTo-Json -Depth 10 | Set-Content $reportPath -Encoding UTF8
+          if (-not (Test-Path -LiteralPath $reportPath)) { throw "Verification report was not produced: $reportPath" }
           Write-Host "✓ Verification report: $reportPath" -ForegroundColor Green
 
       # ── Upload build diagnostics on failure (for debugging) ─────────────
@@ -498,7 +508,7 @@ jobs:
             SHA256SUMS.txt
             ExplorerLens-*-SBOM.json
             verification-report-*.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 90
 
       # ── Upload individual binaries as their own artifact ──────────────────
@@ -510,8 +520,15 @@ jobs:
             release-staging/LENSShell.dll
             release-staging/LENSManager.exe
             release-staging/lens.exe
-            release-staging/Manager.WinUI.exe
-          if-no-files-found: warn
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload optional WinUI binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: optional-binaries-${{ steps.version.outputs.version }}
+          path: release-staging/Manager.WinUI.exe
+          if-no-files-found: ignore
           retention-days: 90
 
   # ─── Job 2: Create GitHub Release ──────────────────────────────────────────
@@ -521,6 +538,7 @@ jobs:
     needs: build
     permissions:
       contents: write
+      actions: read
 
     steps:
       - name: Configure git safe.directory
@@ -545,16 +563,23 @@ jobs:
         with:
           name: binaries-${{ needs.build.outputs.version }}
           path: dist/binaries-staging/
-        continue-on-error: true
 
       - name: Flatten binaries into dist/
         shell: bash
         run: |
           # upload-artifact@v4 preserves subdirectory structure (release-staging/)
-          # Find all binary files anywhere under dist/binaries-staging/ and copy flat to dist/
-          find dist/binaries-staging/ -maxdepth 3 -type f \( -name "*.dll" -o -name "*.exe" \) \
-            -exec cp -n {} dist/ \; 2>/dev/null || true
-          ls -lh dist/*.dll dist/*.exe 2>/dev/null | head -20 || true
+          # Required binaries must be present before the release action runs.
+          for name in LENSShell.dll LENSManager.exe; do
+            source=$(find dist/binaries-staging/ -type f -name "$name" -print -quit)
+            if [[ -z "$source" ]]; then
+              echo "Required release binary is missing: $name" >&2
+              exit 1
+            fi
+            cp -f "$source" "dist/$name"
+          done
+          find dist/binaries-staging/ -type f \( -name "*.dll" -o -name "*.exe" \) \
+            ! -name LENSShell.dll ! -name LENSManager.exe -exec cp -f {} dist/ \;
+          ls -lh dist/LENSShell.dll dist/LENSManager.exe
 
       - name: Extract CHANGELOG section for this version
         id: changelog
@@ -578,25 +603,22 @@ jobs:
           } > release-notes-body.md
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: v${{ needs.build.outputs.version }}
           name: "ExplorerLens v${{ needs.build.outputs.version }}"
-          draft: false
+          draft: true
           prerelease: ${{ contains(needs.build.outputs.version, '-rc') || contains(needs.build.outputs.version, '-beta') }}
           body_path: release-notes-body.md
           files: |
             dist/ExplorerLens-*.zip
             dist/ExplorerLens-*.msi
-            dist/ExplorerLens-*.msix
             dist/LENSShell.dll
             dist/LENSManager.exe
-            dist/lens.exe
-            dist/Manager.WinUI.exe
             dist/SHA256SUMS.txt
             dist/ExplorerLens-*-SBOM.json
             dist/verification-report-*.json
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
           append_body: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -611,6 +633,7 @@ jobs:
     needs: [build, publish]
     permissions:
       contents: read
+      actions: read
       issues: write
 
     steps:
@@ -622,7 +645,24 @@ jobs:
         with:
           name: release-artifacts-${{ needs.build.outputs.version }}
           path: dist/
-        continue-on-error: true
+
+      - name: Download required binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: binaries-${{ needs.build.outputs.version }}
+          path: dist/binaries-staging/
+
+      - name: Flatten required binaries
+        shell: bash
+        run: |
+          for name in LENSShell.dll LENSManager.exe; do
+            source=$(find dist/binaries-staging/ -type f -name "$name" -print -quit)
+            if [[ -z "$source" ]]; then
+              echo "Required verification binary is missing: $name" >&2
+              exit 1
+            fi
+            cp -f "$source" "dist/$name"
+          done
 
       - name: Verify release
         id: verify
@@ -634,27 +674,30 @@ jobs:
           ERRORS=()
           WARNINGS=()
 
-          # 1. Required artifact files must be present
-          for f in \
-              "ExplorerLens-${VERSION}-x64.zip" \
-              "SHA256SUMS.txt" \
-              "ExplorerLens-${VERSION}-SBOM.json" \
-              "verification-report-${VERSION}.json"; do
+          # 1. Required artifact files must be present.
+          required_files=(
+            "ExplorerLens-${VERSION}-x64.zip"
+            "ExplorerLens-${VERSION}-x64.msi"
+            "SHA256SUMS.txt"
+            "ExplorerLens-${VERSION}-SBOM.json"
+            "verification-report-${VERSION}.json"
+            "LENSShell.dll"
+            "LENSManager.exe"
+          )
+          for f in "${required_files[@]}"; do
             [[ ! -f "dist/$f" ]] && ERRORS+=("Missing required artifact: $f")
           done
 
-          # 2. MSI is optional but warn when absent
-          [[ ! -f "dist/ExplorerLens-${VERSION}-x64.msi" ]] && \
-            WARNINGS+=("Optional artifact missing: ExplorerLens-${VERSION}-x64.msi")
-
-          # 3. ZIP should contain LENSShell.dll (warning when absent — requires local build)
+          # 2. Required production binaries must be packaged in the ZIP.
           if [[ -f "dist/ExplorerLens-${VERSION}-x64.zip" ]]; then
-            if ! unzip -l "dist/ExplorerLens-${VERSION}-x64.zip" | grep -q "LENSShell.dll"; then
-              WARNINGS+=("ZIP does not contain LENSShell.dll — shell extension requires local build with full toolchain (MuPDF/JXL/HEIF/AVIF)")
-            fi
+            for member in LENSShell.dll LENSManager.exe; do
+              if ! unzip -l "dist/ExplorerLens-${VERSION}-x64.zip" | grep -qE "(^|/)${member}$"; then
+                ERRORS+=("ZIP does not contain required binary: $member")
+              fi
+            done
           fi
 
-          # 4. Verify SHA256 checksums
+          # 3. Verify SHA256 checksums and require entries for production assets.
           if [[ -f "dist/SHA256SUMS.txt" ]]; then
             cd dist
             while read -r hash filename; do
@@ -662,26 +705,44 @@ jobs:
               if [[ -f "$filename" ]]; then
                 actual=$(sha256sum "$filename" | awk '{print $1}')
                 [[ "${hash,,}" != "${actual,,}" ]] && ERRORS+=("Checksum mismatch: $filename")
+              else
+                ERRORS+=("Checksum target missing: $filename")
               fi
             done < SHA256SUMS.txt
+            for filename in "ExplorerLens-${VERSION}-x64.zip" "ExplorerLens-${VERSION}-x64.msi" LENSShell.dll LENSManager.exe; do
+              grep -qE "[[:space:]]${filename}$" SHA256SUMS.txt || \
+                ERRORS+=("Checksum entry missing: $filename")
+            done
             cd ..
           fi
 
-          # 5. GitHub Release must be accessible with ≥3 assets
-          RELEASE_JSON=$(gh release view "v${VERSION}" --json tagName,assets 2>&1)
-          if [[ $? -ne 0 ]]; then
-            ERRORS+=("GitHub Release v${VERSION} not accessible: $RELEASE_JSON")
-          else
+          # 4. GitHub Release must expose every required asset.
+          if RELEASE_JSON=$(gh release view "v${VERSION}" --json tagName,assets 2>&1); then
             ASSET_COUNT=$(echo "$RELEASE_JSON" | python3 -c \
               "import sys,json; print(len(json.load(sys.stdin).get('assets',[])))")
-            [[ "$ASSET_COUNT" -lt 3 ]] && \
-              WARNINGS+=("Release has only $ASSET_COUNT assets (expected ≥3)")
+            [[ "$ASSET_COUNT" -lt 7 ]] && \
+              ERRORS+=("Release has only $ASSET_COUNT assets (expected at least 7 required assets)")
+            for asset in \
+                "ExplorerLens-${VERSION}-x64.zip" \
+                "ExplorerLens-${VERSION}-x64.msi" \
+                LENSShell.dll \
+                LENSManager.exe \
+                SHA256SUMS.txt \
+                "ExplorerLens-${VERSION}-SBOM.json" \
+                "verification-report-${VERSION}.json"; do
+              if ! echo "$RELEASE_JSON" | python3 -c \
+                "import json,sys; names={a['name'] for a in json.load(sys.stdin).get('assets',[])}; sys.exit(0 if sys.argv[1] in names else 1)" "$asset"; then
+                ERRORS+=("Release asset missing: $asset")
+              fi
+            done
+          else
+            ERRORS+=("GitHub Release v${VERSION} not accessible: $RELEASE_JSON")
           fi
 
-          # 6. Tag version must match VERSION file
+          # 5. Tag version must match VERSION file.
           FILE_VERSION=$(cat VERSION | tr -d '[:space:]')
           [[ "$VERSION" != "$FILE_VERSION" ]] && \
-            WARNINGS+=("Tag version ($VERSION) differs from VERSION file ($FILE_VERSION)")
+            ERRORS+=("Tag version ($VERSION) differs from VERSION file ($FILE_VERSION)")
 
           # Persist results for later steps
           printf '%s\n' "${ERRORS[@]}"   > /tmp/verify-errors.txt   2>/dev/null || true
@@ -690,6 +751,7 @@ jobs:
           if [[ ${#ERRORS[@]} -gt 0 ]]; then
             for e in "${ERRORS[@]}"; do echo "::error::$e"; done
             echo "status=failed" >> "$GITHUB_OUTPUT"
+            exit 1
           elif [[ ${#WARNINGS[@]} -gt 0 ]]; then
             for w in "${WARNINGS[@]}"; do echo "::warning::$w"; done
             echo "status=warning" >> "$GITHUB_OUTPUT"
@@ -717,7 +779,7 @@ jobs:
           fi
 
       - name: Open issue on verification failure
-        if: steps.verify.outputs.status == 'failed'
+        if: always() && steps.verify.outputs.status == 'failed'
         uses: actions/github-script@v7
         with:
           script: |

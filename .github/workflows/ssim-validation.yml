@@ -30,6 +30,13 @@ permissions:
   checks: write
   pull-requests: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: ssim-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ssim-gate:
     name: SSIM Quality Gate
@@ -48,24 +55,22 @@ jobs:
           lfs: false
 
       - name: Setup MSVC (vcvars64)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
-          toolset: '14.5'
-
-      - name: Cache CMake build
-        uses: actions/cache@v4
-        with:
-          path: build
-          key: ssim-build-${{ runner.os }}-${{ hashFiles('Engine/CMakeLists.txt', 'CMakePresets.json') }}
-          restore-keys: ssim-build-${{ runner.os }}-
+          # GitHub-hosted runners provide the supported Visual Studio toolset;
+          # do not request the local-only v145 toolset.
+          arch: x64
 
       - name: Configure (CMake Release)
+        shell: pwsh
         run: |
-          cmake --preset default-release -DCMAKE_BUILD_TYPE=Release
+          Remove-Item -Path build -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path build -Force | Out-Null
+          cmake --preset ci-release
 
       - name: Build EngineTests
         run: |
-          cmake --build build --config Release --target EngineTests -j 4
+          cmake --build --preset ci-release --target EngineTests -j 4
 
       - name: Verify corpus manifest exists
         run: |
@@ -74,10 +79,10 @@ jobs:
             exit 1
           }
           $manifest = Get-Content "$env:CORPUS_DIR/MANIFEST.json" | ConvertFrom-Json
-          $count = ($manifest.files | Measure-Object).Count
+          $count = @($manifest.categories.PSObject.Properties | ForEach-Object { $_.Value.formats }).Count
           Write-Host "Corpus: $count files registered"
           if ($count -lt 10) {
-            Write-Warning "Corpus is small ($count files) — SSIM gate may be incomplete"
+            throw "Corpus manifest contains too few registered files: $count"
           }
         shell: pwsh
 
@@ -101,10 +106,16 @@ jobs:
         id: parse
         run: |
           $results = Get-Content ssim-results.txt -Raw -ErrorAction SilentlyContinue
+          if ([string]::IsNullOrWhiteSpace($results)) {
+            throw "SSIM test produced no output"
+          }
           $failed = @($results -split "`n" | Where-Object { $_ -match "FAIL|ssim.*<.*0\." })
           $passed = @($results -split "`n" | Where-Object { $_ -match "PASS" })
           $passCount = $passed.Count
           $failCount = $failed.Count
+          if (($passCount + $failCount) -eq 0) {
+            throw "SSIM test output contained no pass/fail results"
+          }
           Write-Host "SSIM passed: $passCount  failed: $failCount"
           "ssim_pass=$passCount" >> $env:GITHUB_OUTPUT
           "ssim_fail=$failCount" >> $env:GITHUB_OUTPUT
@@ -142,6 +153,7 @@ jobs:
         with:
           name: ssim-results-${{ github.run_number }}
           path: ssim-results.txt
+          if-no-files-found: error
           retention-days: 14
 
       - name: Fail if SSIM gate failed
