@@ -1,6 +1,6 @@
 // LENSShell.cpp : Implementation of DLL Exports.
 
-#include "StdAfx.h"           // Must be first — PCH anchor: provides ATL/COM/Windows headers
+#include "StdAfx.h"  // Must be first — PCH anchor: provides ATL/COM/Windows headers
 
 #include <initguid.h>
 

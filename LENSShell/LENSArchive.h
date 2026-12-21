@@ -123,17 +123,11 @@ namespace __LENS {
 // ========================================================================
 class CUnzip
 {
-  public:
-    CUnzip()
-    {
-        hz = NULL;
-    }
-    virtual ~CUnzip()
-    {
-        ::CloseZip(hz);
-    }
+public:
+    CUnzip() { hz = NULL; }
+    virtual ~CUnzip() { ::CloseZip(hz); }
 
-  public:
+public:
     bool Open(LPCTSTR zfile)
     {
         if (zfile == NULL)
@@ -166,32 +160,14 @@ class CUnzip
         hz = NULL;
     }
 
-    inline BOOL ItemIsDirectory()
-    {
-        return (BOOL)(CUnzip::GetItemAttributes() & 0x0010);
-    }
-    int GetItemCount() const
-    {
-        return maindirEntry.index;
-    }
-    long GetItemPackedSize() const
-    {
-        return ZipEntry.comp_size;
-    }
-    long GetItemUnpackedSize() const
-    {
-        return ZipEntry.unc_size;
-    }
-    DWORD GetItemAttributes() const
-    {
-        return ZipEntry.attr;
-    }
-    LPCTSTR GetItemName()
-    {
-        return ZipEntry.name;
-    }
+    inline BOOL ItemIsDirectory() { return (BOOL)(CUnzip::GetItemAttributes() & 0x0010); }
+    int GetItemCount() const { return maindirEntry.index; }
+    long GetItemPackedSize() const { return ZipEntry.comp_size; }
+    long GetItemUnpackedSize() const { return ZipEntry.unc_size; }
+    DWORD GetItemAttributes() const { return ZipEntry.attr; }
+    LPCTSTR GetItemName() { return ZipEntry.name; }
 
-  private:
+private:
     ZIPENTRY ZipEntry, maindirEntry;
     HZIP hz;
     ZRESULT zr;
@@ -213,7 +189,7 @@ typedef const RAROpenArchiveDataEx* LPCRAROpenArchiveDataEx;
 
 class CUnRar
 {
-  public:
+public:
     CUnRar()
     {
         if (RAR_DLL_VERSION > RARGetDllVersion())
@@ -226,7 +202,7 @@ class CUnRar
         _init();
     }
 
-  public:
+public:
     BOOL Open(LPCTSTR rarfile, BOOL bListingOnly = TRUE, char* cmtBuf = NULL, UINT cmtBufSize = 0, char* password = NULL)
     {
         if (m_harc)
@@ -259,58 +235,19 @@ class CUnRar
         return (m_ret != 0);
     }
 
-    inline LPCRAROpenArchiveDataEx GetArchiveInfo()
-    {
-        return &m_arcinfo;
-    }
-    inline LPCRARHeaderDataEx GetItemInfo()
-    {
-        return &m_iteminfo;
-    }
-    inline void SetPassword(char* password)
-    {
-        RARSetPassword(m_harc, password);
-    }
-    inline int GetLastError()
-    {
-        return m_ret;
-    }
-    inline BOOL IsArchiveVolume()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0001);
-    }
-    inline BOOL IsArchiveComment()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0002);
-    }
-    inline BOOL IsArchiveLocked()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0004);
-    }
-    inline BOOL IsArchiveSolid()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0008);
-    }
-    inline BOOL IsArchivePartN()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0010);
-    }
-    inline BOOL IsArchiveSigned()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0020);
-    }
-    inline BOOL IsArchiveRecoveryRecord()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0040);
-    }
-    inline BOOL IsArchiveEncryptedHeaders()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0080);
-    }
-    inline BOOL IsArchiveFirstVolume()
-    {
-        return (BOOL)(m_arcinfo.Flags & 0x0100);
-    }
+    inline LPCRAROpenArchiveDataEx GetArchiveInfo() { return &m_arcinfo; }
+    inline LPCRARHeaderDataEx GetItemInfo() { return &m_iteminfo; }
+    inline void SetPassword(char* password) { RARSetPassword(m_harc, password); }
+    inline int GetLastError() { return m_ret; }
+    inline BOOL IsArchiveVolume() { return (BOOL)(m_arcinfo.Flags & 0x0001); }
+    inline BOOL IsArchiveComment() { return (BOOL)(m_arcinfo.Flags & 0x0002); }
+    inline BOOL IsArchiveLocked() { return (BOOL)(m_arcinfo.Flags & 0x0004); }
+    inline BOOL IsArchiveSolid() { return (BOOL)(m_arcinfo.Flags & 0x0008); }
+    inline BOOL IsArchivePartN() { return (BOOL)(m_arcinfo.Flags & 0x0010); }
+    inline BOOL IsArchiveSigned() { return (BOOL)(m_arcinfo.Flags & 0x0020); }
+    inline BOOL IsArchiveRecoveryRecord() { return (BOOL)(m_arcinfo.Flags & 0x0040); }
+    inline BOOL IsArchiveEncryptedHeaders() { return (BOOL)(m_arcinfo.Flags & 0x0080); }
+    inline BOOL IsArchiveFirstVolume() { return (BOOL)(m_arcinfo.Flags & 0x0100); }
 
     BOOL ReadItemInfo()
     {
@@ -319,10 +256,7 @@ class CUnRar
         return (m_ret == 0);
     }
 
-    inline BOOL IsItemDirectory()
-    {
-        return ((m_iteminfo.Flags & 0x00E0) == 0x00E0);
-    }
+    inline BOOL IsItemDirectory() { return ((m_iteminfo.Flags & 0x00E0) == 0x00E0); }
 
     inline LPCTSTR GetItemName()
     {
@@ -333,14 +267,8 @@ class CUnRar
         #endif
     }
 
-    inline UINT64 GetItemPackedSize64()
-    {
-        return ((((UINT64)m_iteminfo.PackSizeHigh) << 32) | m_iteminfo.PackSize);
-    }
-    inline UINT64 GetItemUnpackedSize64()
-    {
-        return ((((UINT64)m_iteminfo.UnpSizeHigh) << 32) | m_iteminfo.UnpSize);
-    }
+    inline UINT64 GetItemPackedSize64() { return ((((UINT64)m_iteminfo.PackSizeHigh) << 32) | m_iteminfo.PackSize); }
+    inline UINT64 GetItemUnpackedSize64() { return ((((UINT64)m_iteminfo.UnpSizeHigh) << 32) | m_iteminfo.UnpSize); }
 
     virtual BOOL ProcessItem()
     {
@@ -390,7 +318,7 @@ class CUnRar
         m_pIs = pIs;
     }
 
-  private:
+private:
     HANDLE m_harc;
     RARHeaderDataEx m_iteminfo;
     RAROpenArchiveDataEx m_arcinfo;
@@ -406,7 +334,7 @@ class CUnRar
     }
 
     // Static callback trampoline for unrar DLL
-  public:
+public:
     static int PASCAL __rarCallbackProc(UINT msg, LPARAM UserData, LPARAM P1, LPARAM P2)
     {
         CUnRar* _pc = (CUnRar*)UserData;
@@ -432,7 +360,7 @@ class CUnRar
 // ========================================================================
 class CLENSArchive
 {
-  public:
+public:
     CLENSArchive()
     {
         m_bSort = TRUE;
@@ -449,7 +377,7 @@ class CLENSArchive
         }
     }
 
-  public:
+public:
     // ----------------------------------------------------------------
     // OnLoad — IPersistFile::Load handler
     //
@@ -1547,7 +1475,7 @@ class CLENSArchive
         return S_FALSE;
     }
 
-  private:
+private:
     CString m_LENSFile;
     SIZE m_thumbSize;
     int i, j;
@@ -1556,7 +1484,7 @@ class CLENSArchive
     BOOL m_bSort;
     BOOL m_showIcon;
 
-  private:
+private:
     // ----------------------------------------------------------------
     // GetFileSizeCrt — Retrieve file size using CRT _stat64
     //
@@ -1573,10 +1501,7 @@ class CLENSArchive
         return TRUE;
     }
 
-    inline BOOL StrEqual(LPCTSTR psz1, LPCTSTR psz2)
-    {
-        return (::StrCmpI(psz1, psz2) == 0);
-    }
+    inline BOOL StrEqual(LPCTSTR psz1, LPCTSTR psz2) { return (::StrCmpI(psz1, psz2) == 0); }
 
     // ----------------------------------------------------------------
     // IsImage — Check if a filename has a recognized image extension
@@ -1846,7 +1771,7 @@ class CLENSArchive
             return LENSTYPE_RAR;
     #endif
 
-        // LibArchive-backed compressed archives
+            // LibArchive-backed compressed archives
     #ifdef ENABLE_LIBARCHIVE_SUPPORT
         if (StrEqual(szExt, _T(".tar.gz")))
             return LENSTYPE_TAR_GZ;
@@ -2018,7 +1943,7 @@ class CLENSArchive
         if (StrEqual(szExt, _T(".pdf")))
             return LENSTYPE_PDF;
 
-        // Modern image formats
+            // Modern image formats
     #ifdef ENABLE_WEBP_SUPPORT
         if (StrEqual(szExt, _T(".webp")))
             return LENSTYPE_WEBP;
@@ -2132,7 +2057,7 @@ class CLENSArchive
             return LENSTYPE_RAW;
     #endif
 
-        // Photoshop/Design formats
+            // Photoshop/Design formats
     #ifdef ENABLE_PSD_SUPPORT
         if (StrEqual(szExt, _T(".psd")))
             return LENSTYPE_PSD;
@@ -2140,13 +2065,13 @@ class CLENSArchive
             return LENSTYPE_PSD;
     #endif
 
-        // DirectX/Game textures
+            // DirectX/Game textures
     #ifdef ENABLE_DDS_SUPPORT
         if (StrEqual(szExt, _T(".dds")))
             return LENSTYPE_DDS;
     #endif
 
-        // HDR image formats
+            // HDR image formats
     #ifdef ENABLE_HDR_SUPPORT
         if (StrEqual(szExt, _T(".hdr")))
             return LENSTYPE_HDR;
@@ -2156,7 +2081,7 @@ class CLENSArchive
             return LENSTYPE_EXR;
     #endif
 
-        // Netpbm portable image formats
+            // Netpbm portable image formats
     #ifdef ENABLE_PPM_SUPPORT
         if (StrEqual(szExt, _T(".ppm")))
             return LENSTYPE_PPM;
@@ -2172,7 +2097,7 @@ class CLENSArchive
             return LENSTYPE_PPM;
     #endif
 
-        // Additional video formats
+            // Additional video formats
     #ifdef ENABLE_VIDEO_SUPPORT
         if (StrEqual(szExt, _T(".vob")))
             return LENSTYPE_VIDEO;
@@ -2192,7 +2117,7 @@ class CLENSArchive
             return LENSTYPE_VIDEO;
     #endif
 
-        // Additional audio formats
+            // Additional audio formats
     #ifdef ENABLE_AUDIO_SUPPORT
         if (StrEqual(szExt, _T(".aac")))
             return LENSTYPE_AUDIO;
@@ -2210,7 +2135,7 @@ class CLENSArchive
             return LENSTYPE_AUDIO;
     #endif
 
-        // Additional document formats
+            // Additional document formats
     #ifdef ENABLE_DOCUMENT_SUPPORT
         if (StrEqual(szExt, _T(".rtf")))
             return LENSTYPE_DOC;
@@ -2717,7 +2642,7 @@ class CLENSArchive
     }
     #endif  // DISABLE_RAR_SUPPORT
 
-  public:
+public:
     void LoadRegistrySettings()
     {
         DWORD _d;
@@ -2731,23 +2656,14 @@ class CLENSArchive
     }
 
     // Get current file path (for Engine integration)
-    const wchar_t* GetFilePath() const
-    {
-        return m_LENSFile;
-    }
+    const wchar_t* GetFilePath() const { return m_LENSFile; }
 
     // Get detected file type (for PropertyStore)
-    LENSTYPE GetFileType() const
-    {
-        return m_LENSTYPE;
-    }
+    LENSTYPE GetFileType() const { return m_LENSTYPE; }
 
     #ifdef _DEBUG
-  public:
-    void debug_SetSort(BOOL bS = TRUE)
-    {
-        m_bSort = bS;
-    }
+public:
+    void debug_SetSort(BOOL bS = TRUE) { m_bSort = bS; }
     #endif
 
 };  // class _CLENSArchive

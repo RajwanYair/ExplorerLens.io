@@ -40,7 +40,7 @@ class ATL_NO_VTABLE CLENSExplorerSubCommand
     : public CComObjectRootEx<CComSingleThreadModel>
     , public IExplorerCommand
 {
-  public:
+public:
     CLENSExplorerSubCommand() = default;
 
     void Initialize(LENSContextAction action, const wchar_t* title, const wchar_t* icon, const wchar_t* tooltip);
@@ -59,7 +59,7 @@ class ATL_NO_VTABLE CLENSExplorerSubCommand
     IFACEMETHODIMP EnumSubCommands(IEnumExplorerCommand** ppEnum) override;
     IFACEMETHODIMP Invoke(IShellItemArray* pItems, IBindCtx* pBindCtx) override;
 
-  private:
+private:
     LENSContextAction m_action = LENSContextAction::Regenerate;
     std::wstring m_title;
     std::wstring m_icon;
@@ -75,7 +75,7 @@ class ATL_NO_VTABLE CLENSEnumExplorerCommand
     : public CComObjectRootEx<CComSingleThreadModel>
     , public IEnumExplorerCommand
 {
-  public:
+public:
     CLENSEnumExplorerCommand() = default;
 
     void Initialize(const std::vector<CComPtr<IExplorerCommand>>& commands);
@@ -90,7 +90,7 @@ class ATL_NO_VTABLE CLENSEnumExplorerCommand
     IFACEMETHODIMP Reset() override;
     IFACEMETHODIMP Clone(IEnumExplorerCommand** ppEnum) override;
 
-  private:
+private:
     std::vector<CComPtr<IExplorerCommand>> m_commands;
     ULONG m_current = 0;
 };
@@ -105,7 +105,7 @@ class ATL_NO_VTABLE CLENSShellContextMenu
     , public CComCoClass<CLENSShellContextMenu, &CLSID_LENSShellContextMenu>
     , public IExplorerCommand
 {
-  public:
+public:
     CLENSShellContextMenu() = default;
 
     HRESULT FinalConstruct();
@@ -127,7 +127,7 @@ class ATL_NO_VTABLE CLENSShellContextMenu
     IFACEMETHODIMP EnumSubCommands(IEnumExplorerCommand** ppEnum) override;
     IFACEMETHODIMP Invoke(IShellItemArray* pItems, IBindCtx* pBindCtx) override;
 
-  private:
+private:
     std::vector<CComPtr<IExplorerCommand>> m_subCommands;
     void BuildSubCommands();
 };

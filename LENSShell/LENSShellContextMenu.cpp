@@ -3,8 +3,8 @@
 // Provides ExplorerLens context menu in the modern Win11 Explorer right-click.
 //==============================================================================
 
-#include "StdAfx.h"
 #include "LENSShellContextMenu.h"
+#include "StdAfx.h"
 
 #include <shellapi.h>
 #include <shlwapi.h>

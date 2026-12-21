@@ -36,7 +36,7 @@ struct CacheEntry
 
 class EnhancedCacheManager
 {
-  private:
+private:
     // Memory cache (LRU)
     std::unordered_map<std::string, std::shared_ptr<CacheEntry>> m_memoryCache;
     std::list<std::string> m_lruList;
@@ -308,7 +308,7 @@ class EnhancedCacheManager
         return false;
     }
 
-  public:
+public:
     static EnhancedCacheManager& Instance()
     {
         static EnhancedCacheManager instance;

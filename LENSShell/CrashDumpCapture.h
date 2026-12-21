@@ -24,7 +24,7 @@ using CrashDumpObserver = std::function<void(const std::wstring& dumpPath)>;
 
 class CrashDumpCapture
 {
-  public:
+public:
     static bool Install(CrashDumpObserver observer = nullptr) noexcept;
     static void Uninstall() noexcept;
 
@@ -34,7 +34,7 @@ class CrashDumpCapture
 
     static bool WriteDumpNow(EXCEPTION_POINTERS* ep = nullptr) noexcept;
 
-  private:
+private:
     static LONG WINAPI UnhandledExceptionFilter(EXCEPTION_POINTERS* ep) noexcept;
 
     static bool s_installed;

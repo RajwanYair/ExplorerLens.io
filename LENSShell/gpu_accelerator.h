@@ -99,27 +99,18 @@ struct ThumbnailRequest
 // GPU Accelerator - Singleton pattern
 class GPUAccelerator
 {
-  public:
+public:
     // Get singleton instance
     static GPUAccelerator& Instance();
 
     // Initialization and cleanup
     HRESULT Initialize(bool allowWARP = true);
     void Shutdown();
-    bool IsInitialized() const
-    {
-        return m_initialized;
-    }
-    bool IsGPUAvailable() const
-    {
-        return m_gpuAvailable;
-    }
+    bool IsInitialized() const { return m_initialized; }
+    bool IsGPUAvailable() const { return m_gpuAvailable; }
 
     // Device information
-    const GPUDeviceInfo& GetDeviceInfo() const
-    {
-        return m_deviceInfo;
-    }
+    const GPUDeviceInfo& GetDeviceInfo() const { return m_deviceInfo; }
     bool HasComputeShaders() const;
     bool IsHighPerformance() const;
 
@@ -158,20 +149,14 @@ class GPUAccelerator
         }
     };
 
-    const Stats& GetStats() const
-    {
-        return m_stats;
-    }
-    void ResetStats()
-    {
-        m_stats.Reset();
-    }
+    const Stats& GetStats() const { return m_stats; }
+    void ResetStats() { m_stats.Reset(); }
 
     // Device loss detection and recovery
     bool CheckDeviceStatus();
     HRESULT RecoverDevice();
 
-  private:
+private:
     GPUAccelerator();
     ~GPUAccelerator();
 
@@ -265,7 +250,7 @@ class GPUAccelerator
 // Helper class for automatic GPU/CPU fallback
 class ThumbnailGenerator
 {
-  public:
+public:
     static HRESULT Generate(IWICBitmapSource* pSource, UINT targetWidth, UINT targetHeight, IWICBitmap** ppThumbnail);
 
     static HRESULT GenerateFromFile(const std::wstring& filePath, UINT targetWidth, UINT targetHeight,

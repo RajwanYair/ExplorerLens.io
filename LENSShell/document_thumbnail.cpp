@@ -1,5 +1,5 @@
-#include "StdAfx.h"
 #include "document_thumbnail.h"
+#include "StdAfx.h"
 
 #include <atlbase.h>
 #include <gdiplus.h>
@@ -335,8 +335,7 @@ bool DocumentThumbnail::IsStorageThumbnailAvailable()
     // Use RtlGetVersion (ntdll) — avoids the deprecated GetVersionEx API
     using RtlGetVersionFn = LONG(WINAPI*)(PRTL_OSVERSIONINFOW);
     HMODULE ntdll = ::GetModuleHandleW(L"ntdll.dll");
-    auto rtlGetVersion = ntdll ? reinterpret_cast<RtlGetVersionFn>(
-                                     ::GetProcAddress(ntdll, "RtlGetVersion")) : nullptr;
+    auto rtlGetVersion = ntdll ? reinterpret_cast<RtlGetVersionFn>(::GetProcAddress(ntdll, "RtlGetVersion")) : nullptr;
 
     RTL_OSVERSIONINFOW vi{};
     vi.dwOSVersionInfoSize = sizeof(vi);

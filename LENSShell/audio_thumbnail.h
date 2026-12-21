@@ -15,7 +15,7 @@ namespace ExplorerLens {
 
 class AudioThumbnail
 {
-  public:
+public:
     // Extract album art from audio file (MP3 ID3v2, M4A iTunes, FLAC, etc.)
     // Returns HBITMAP of embedded cover art, or NULL if not found
     static HBITMAP ExtractAlbumArt(const std::wstring& audioPath);
@@ -43,7 +43,7 @@ class AudioThumbnail
     // Check if Windows Property System is available for metadata extraction
     static bool IsPropertySystemAvailable();
 
-  private:
+private:
     // Try to extract album art using Windows Property System
     static HBITMAP ExtractAlbumArtPropertySystem(const std::wstring& audioPath);
 

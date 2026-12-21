@@ -13,7 +13,7 @@ namespace ExplorerLens {
 /// </summary>
 class GdiplusRAII
 {
-  public:
+public:
     // Get singleton instance
     static GdiplusRAII& GetInstance()
     {
@@ -27,12 +27,9 @@ class GdiplusRAII
     GdiplusRAII(GdiplusRAII&&) = delete;
     GdiplusRAII& operator=(GdiplusRAII&&) = delete;
 
-    bool IsInitialized() const
-    {
-        return m_initialized;
-    }
+    bool IsInitialized() const { return m_initialized; }
 
-  private:
+private:
     GdiplusRAII()
     {
         Gdiplus::GdiplusStartupInput gdiplusStartupInput;

@@ -99,7 +99,6 @@ PackConstructorInitializers: CurrentLine
 
 # Template / concept
 AlwaysBreakTemplateDeclarations: Yes
-RequiresExpressionIndentation: OuterScope
 
 # Penalties (tune to prefer readability over saving lines)
 PenaltyBreakAssignment: 2

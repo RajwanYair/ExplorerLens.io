@@ -18,7 +18,7 @@ namespace ExplorerLens {
 
 class DocumentThumbnail
 {
-  public:
+public:
     // Extract thumbnail from Office document
     // Returns HBITMAP handle or NULL on failure
     // Caller must delete bitmap with DeleteObject()
@@ -57,7 +57,7 @@ class DocumentThumbnail
 
     static DocumentType GetDocumentType(const std::wstring& filePath);
 
-  private:
+private:
     // Strategy 1: Windows.Storage.Thumbnails API (Windows 8+)
     static HBITMAP ExtractUsingStorageAPI(const std::wstring& filePath, int width, int height);
 

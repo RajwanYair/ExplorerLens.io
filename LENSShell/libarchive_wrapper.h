@@ -28,7 +28,7 @@ namespace ExplorerLens {
 
 class LibArchiveWrapper
 {
-  public:
+public:
     /**
      * Open an archive file for reading
      * 
@@ -103,7 +103,7 @@ class LibArchiveWrapper
      */
     static bool IsSupportedExtension(LPCTSTR ext);
 
-  private:
+private:
     static struct archive* m_archive;
     static struct archive_entry* m_entry;
     static std::string m_currentPath;

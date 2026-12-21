@@ -21,7 +21,7 @@ namespace ExplorerLens {
 
 class FontPreview
 {
-  public:
+public:
     // Generate font preview thumbnail
     // Returns HBITMAP handle or NULL on failure
     // Caller must delete bitmap with DeleteObject()
@@ -47,7 +47,7 @@ class FontPreview
     // Check if DirectWrite is available
     static bool IsDirectWriteAvailable();
 
-  private:
+private:
     // DirectWrite rendering
     static HBITMAP RenderUsingDirectWrite(const std::wstring& fontPath, int width, int height);
 

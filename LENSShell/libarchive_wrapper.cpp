@@ -3,8 +3,8 @@
  * LibArchive Integration for ExplorerLens
  ******************************************************************************/
 
-#include "StdAfx.h"
 #include "libarchive_wrapper.h"
+#include "StdAfx.h"
 
 #include "LENSArchive.h"
 #ifdef ENABLE_LIBARCHIVE_SUPPORT

@@ -42,7 +42,7 @@ enum class LogCategory {
 
 class Logger
 {
-  private:
+private:
     std::wstring m_logPath;
     std::ofstream m_logFile;
     std::mutex m_mutex;
@@ -161,7 +161,7 @@ class Logger
         }
     }
 
-  public:
+public:
     static Logger& Instance()
     {
         static Logger instance;
@@ -232,20 +232,11 @@ class Logger
         Log(level, category, msg.str(), file, line);
     }
 
-    void SetMinLevel(LogLevel level)
-    {
-        m_minLevel = level;
-    }
+    void SetMinLevel(LogLevel level) { m_minLevel = level; }
 
-    bool IsEnabled() const
-    {
-        return m_enabled;
-    }
+    bool IsEnabled() const { return m_enabled; }
 
-    std::wstring GetLogPath() const
-    {
-        return m_logPath;
-    }
+    std::wstring GetLogPath() const { return m_logPath; }
 };
 
 // Convenience macros with DT_ prefix to avoid conflicts

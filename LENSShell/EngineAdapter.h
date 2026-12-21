@@ -18,7 +18,7 @@ namespace ExplorerLens {
 /// Adapter class to bridge COM shell extension with Engine library
 class EngineAdapter
 {
-  public:
+public:
     EngineAdapter();
     ~EngineAdapter();
 
@@ -51,12 +51,9 @@ class EngineAdapter
 
     /// Check if Engine is initialized and ready
     /// @return true if ready to generate thumbnails
-    bool IsInitialized() const
-    {
-        return m_initialized;
-    }
+    bool IsInitialized() const { return m_initialized; }
 
-  private:
+private:
     std::unique_ptr<Engine::ThumbnailPipeline> m_pipeline;
     bool m_initialized;
 };
