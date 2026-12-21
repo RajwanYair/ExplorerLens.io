@@ -204,7 +204,6 @@ target_compile_definitions(LENSShell PRIVATE
     ENABLE_DOCUMENT_SUPPORT
     ENABLE_FONT_SUPPORT
     ENABLE_SVG_SUPPORT
-    ENABLE_RAW_SUPPORT
     ENABLE_PSD_SUPPORT
     ENABLE_DDS_SUPPORT
     ENABLE_HDR_SUPPORT
@@ -217,6 +216,10 @@ target_compile_definitions(LENSShell PRIVATE
     UNRAR
     SILENT
 )
+
+if(HAS_LIBRAW)
+    target_compile_definitions(LENSShell PRIVATE ENABLE_RAW_SUPPORT)
+endif()
 
 #==============================================================================
 # Library Search Paths (mirrors vcxproj Release AdditionalLibraryDirectories)
