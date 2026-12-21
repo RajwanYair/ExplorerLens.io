@@ -1,13 +1,13 @@
 #==============================================================================
 # ExplorerLens Engine - CMake Build Configuration
 # Copyright (c) 2026 - ExplorerLens.io Project
-# Version: 40.0.2
+# Version: 40.0.3
 #==============================================================================
 
 cmake_minimum_required(VERSION 4.2)
 
 project(ExplorerLensEngine
-    VERSION 40.0.2
+    VERSION 40.0.3
     DESCRIPTION "ExplorerLens.io Thumbnail Generation Engine"
     LANGUAGES CXX
 )

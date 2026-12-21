@@ -352,7 +352,7 @@ We welcome contributions! See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for gui
 
 ## 📊 Status
 
-**Current Version:** 40.0.2 "Procyon"
+**Current Version:** 40.0.3 "Procyon"
 **Build Status:** 0 errors / 0 warnings
 **Test Status:** 4,877 unit tests, 5 benchmarks (100% pass rate)
 **Codename:** Procyon

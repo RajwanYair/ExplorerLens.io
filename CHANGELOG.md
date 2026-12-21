@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Redesigned the documentation site with a responsive sidebar, dynamic section
+  navigation, search, theme switching, copy-code controls, and product-specific
+  ExplorerLens visual styling.
+- The GitHub Pages build now copies the repository README into the deployed docs
+  artifact so documentation loads consistently in production.
 - Release and nightly workflows now use reproducible clean builds and safe
   checkout/submodule behavior.
 - The release workflow runs weekly on Monday at 09:00 UTC, or on an explicit
@@ -26,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ARM64, DMA, and neural codec header surfaces.
 - Hardened SSIM, ASan, OSS-Fuzz, LZ4, and external-library staging against
   stale or incomplete build state.
+
+---
+
+## [40.0.3] — 2026-12-21 — Procyon
+
+Redesign documentation UI and improve GitHub Pages README deployment.
 
 ---
 

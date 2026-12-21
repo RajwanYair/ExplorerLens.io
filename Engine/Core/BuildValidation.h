@@ -23,8 +23,8 @@ struct BuildInfo
 {
     static constexpr int MajorVersion = 40;
     static constexpr int MinorVersion = 0;
-    static constexpr int PatchVersion = 2;
-    static constexpr const char* VersionString = "40.0.2";
+    static constexpr int PatchVersion = 3;
+    static constexpr const char* VersionString = "40.0.3";
     static constexpr const char* Codename = "Procyon";
     static constexpr const char* BuildDate = __DATE__;
     static constexpr const char* BuildTime = __TIME__;

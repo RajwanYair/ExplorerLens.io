@@ -104,11 +104,11 @@ class SBOMGeneratorEngine
            << "  \"spdxVersion\": \"SPDX-2.3\",\n"
            << "  \"dataLicense\": \"CC0-1.0\",\n"
            << "  \"SPDXID\": \"SPDXRef-DOCUMENT\",\n"
-           << "  \"name\": \"ExplorerLens-40.0.2\",\n"
+           << "  \"name\": \"ExplorerLens-40.0.3\",\n"
            << "  \"documentNamespace\": \"https://explorerlensteam.github.io/spdx/" << uuid << "\",\n"
            << "  \"creationInfo\": {\n"
            << "    \"created\": \"" << ts << "\",\n"
-           << "    \"creators\": [\"Tool: ExplorerLens-SBOMGenerator-40.0.2\"]\n"
+           << "    \"creators\": [\"Tool: ExplorerLens-SBOMGenerator-40.0.3\"]\n"
            << "  },\n"
            << "  \"packages\": [\n";
 
