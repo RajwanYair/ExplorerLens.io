@@ -732,12 +732,25 @@ jobs:
                   errors.append(f"Checksum entry missing: {name}")
 
           try:
-              request = urllib.request.Request(
-                  f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/v{version}",
-                  headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json", "User-Agent": "ExplorerLens-Release-Health"},
-              )
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  release = json.load(response)
+              import subprocess
+              try:
+                  request = urllib.request.Request(
+                      f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/v{version}",
+                      headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json", "User-Agent": "ExplorerLens-Release-Health"},
+                  )
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      release = json.load(response)
+              except urllib.error.HTTPError as exc:
+                  if exc.code != 404:
+                      raise
+                  result = subprocess.run(
+                      ["gh", "release", "view", f"v{version}", "--json", "tagName,assets"],
+                      capture_output=True,
+                      text=True,
+                      check=True,
+                      env=os.environ,
+                  )
+                  release = json.loads(result.stdout)
               asset_names = {asset["name"] for asset in release.get("assets", [])}
               if len(asset_names) < 8:
                   errors.append(f"Release has only {len(asset_names)} assets (expected at least 8 required assets)")
